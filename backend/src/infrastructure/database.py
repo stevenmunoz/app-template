@@ -66,6 +66,16 @@ def get_firestore() -> AsyncClient:
     return _firestore_client
 
 
+async def get_db() -> AsyncClient:
+    """
+    Get database client (alias for get_firestore for compatibility).
+
+    Returns:
+        AsyncClient: Firestore async client
+    """
+    return get_firestore()
+
+
 async def close_firebase() -> None:
     """
     Close Firebase connections.

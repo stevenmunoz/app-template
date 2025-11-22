@@ -6,7 +6,6 @@
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18+-blue.svg)](https://reactjs.org/)
 [![Firebase](https://img.shields.io/badge/Firebase-Firestore-orange.svg)](https://firebase.google.com/)
-[![Docker](https://img.shields.io/badge/Docker-Compose-blue.svg)](https://www.docker.com/)
 [![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
 
 A production-ready, enterprise-grade project template for building modern full-stack applications with web and mobile clients.
@@ -49,83 +48,35 @@ This repository serves as a **reusable foundation** for building scalable applic
 - ✅ Extensible tool system
 - ✅ Production-ready agent orchestration
 
-## 🚀 Quick Start
+## 🚀 Quick Start (5 Minutes)
 
-### Automated Setup (Easiest)
+**Prerequisites:**
+- Python 3.11+ ([Download](https://www.python.org/downloads/))
+- Node.js 18+ ([Download](https://nodejs.org/))
+- OpenAI or Anthropic API key
+
+**Setup & Run:**
 
 ```bash
-# Run the setup script
+# 1. One-command setup
 ./setup.sh
 
-# Then start web app in another terminal
-cd web && npm install && npm run dev
-```
-
-Visit http://localhost:3000 to see the app!
-
-### Manual Docker Setup
-
-```bash
-# 1. Copy environment files
-cp backend/.env.example backend/.env
-cp web/.env.example web/.env
-
-# 2. Edit backend/.env - Add these required values:
-SECRET_KEY=your-secret-key-here
-JWT_SECRET=your-jwt-secret-here
-FIREBASE_PROJECT_ID=demo-project
-USE_FIREBASE_EMULATOR=true
-
-# 3. Start backend services
-docker-compose -f docker-compose.dev.yml up -d
-
-# 4. Start web app
-cd web && npm install && npm run dev
+# 2. Start everything
+./dev.sh
 ```
 
 **Your Services:**
 - 🔧 Backend API: http://localhost:8000
 - 📚 API Docs: http://localhost:8000/docs
-- 🔥 Firebase Emulator UI: http://localhost:4000
 - 🌐 Web App: http://localhost:3000
+- 🔥 Firebase Emulator UI: http://localhost:4000
 
-**📖 Full Instructions:** [RUN_INSTRUCTIONS.md](RUN_INSTRUCTIONS.md)
-
-### Local Development Setup
-
-**Backend:**
-
+**Stop Everything:**
 ```bash
-cd backend
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-pip install -r requirements.txt
-uvicorn src.main:app --reload
+./stop.sh
 ```
 
-**Note:** For local development, you'll need Firebase emulator running:
-```bash
-# In a separate terminal
-docker-compose -f docker-compose.dev.yml up firebase
-```
-
-**Web App:**
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-**Mobile App:**
-
-```bash
-cd mobile
-npm install
-npm start
-```
-
-For detailed setup instructions, see [Development Setup Guide](docs/setup/DEVELOPMENT_SETUP.md).
+**📖 For more details:** See [QUICKSTART.md](QUICKSTART.md) or [RUN_INSTRUCTIONS.md](RUN_INSTRUCTIONS.md)
 
 ### Customize for Your Project
 
@@ -168,14 +119,15 @@ scalable-app-template/
 │   │   └── core/              # API client, auth, config
 │   └── __tests__/             # Mobile tests
 │
-├── docker/                    # Docker configurations
 ├── .github/workflows/         # CI/CD pipelines
 ├── docs/                      # Documentation
 │   ├── architecture/          # Architecture guides
 │   ├── setup/                 # Setup guides
 │   └── deployment/            # Deployment guides
-├── docker-compose.yml         # Production docker setup
-└── docker-compose.dev.yml     # Development docker setup
+├── setup.sh                   # One-command setup script
+├── dev.sh                     # Start development environment
+├── stop.sh                    # Stop all services
+└── validate.py                # Template validation script
 ```
 
 ## Documentation

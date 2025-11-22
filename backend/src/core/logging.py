@@ -78,7 +78,7 @@ def setup_logging() -> None:
 
     # Set third-party loggers to WARNING
     logging.getLogger("uvicorn").setLevel(logging.WARNING)
-    logging.getLogger("sqlalchemy").setLevel(logging.WARNING)
+    logging.getLogger("firebase_admin").setLevel(logging.WARNING)
 
 
 def get_logger(name: str) -> logging.Logger:

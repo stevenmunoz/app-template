@@ -1,8 +1,8 @@
 """Integration tests for authentication API."""
 
 import pytest
+from google.cloud.firestore_v1 import AsyncClient as FirestoreClient
 from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.core.config import settings
 
@@ -11,7 +11,7 @@ from src.core.config import settings
 class TestAuthAPI:
     """Test cases for authentication API endpoints."""
 
-    async def test_login_success(self, client: AsyncClient, db_session: AsyncSession) -> None:
+    async def test_login_success(self, client: AsyncClient, db_client: FirestoreClient) -> None:
         """Test successful login."""
         # First create a user
         user_data = {

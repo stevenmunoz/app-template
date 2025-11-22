@@ -1,32 +1,19 @@
 """Pytest configuration and fixtures."""
 
 import asyncio
+import os
 from typing import AsyncGenerator, Generator
 
 import pytest
-from httpx import AsyncClient
-from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine, async_sessionmaker
+from google.cloud.firestore_v1 import AsyncClient
+from httpx import AsyncClient as HTTPAsyncClient
 
-from src.infrastructure.database import Base, get_db
+from src.infrastructure.database import get_db, initialize_firebase
 from src.main import app
 
-# Test database URL (SQLite for testing)
-TEST_DATABASE_URL = "sqlite+aiosqlite:///:memory:"
-
-# Create test engine
-test_engine = create_async_engine(
-    TEST_DATABASE_URL,
-    echo=False,
-)
-
-# Create test session factory
-TestSessionLocal = async_sessionmaker(
-    test_engine,
-    class_=AsyncSession,
-    expire_on_commit=False,
-    autocommit=False,
-    autoflush=False,
-)
+# Set Firebase emulator environment variables for testing
+os.environ["FIRESTORE_EMULATOR_HOST"] = "localhost:8080"
+os.environ["FIREBASE_PROJECT_ID"] = "test-project"
 
 
 @pytest.fixture(scope="session")
@@ -37,32 +24,45 @@ def event_loop() -> Generator:
     loop.close()
 
 
-@pytest.fixture(scope="function")
-async def db_session() -> AsyncGenerator[AsyncSession, None]:
-    """Create test database session."""
-    # Create tables
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)
-
-    # Create session
-    async with TestSessionLocal() as session:
-        yield session
-
-    # Drop tables
-    async with test_engine.begin() as conn:
-        await conn.run_sync(Base.metadata.drop_all)
+@pytest.fixture(scope="session", autouse=True)
+def setup_firebase():
+    """Initialize Firebase for testing."""
+    # Initialize Firebase with test configuration
+    initialize_firebase()
+    yield
 
 
 @pytest.fixture(scope="function")
-async def client(db_session: AsyncSession) -> AsyncGenerator[AsyncClient, None]:
+async def db_client() -> AsyncGenerator[AsyncClient, None]:
+    """
+    Create test Firestore client.
+
+    Note: This fixture provides access to the Firestore emulator.
+    Make sure the Firebase emulator is running on localhost:8080
+    """
+    client = get_db()
+    yield client
+
+    # Clean up test data after each test
+    # Delete all collections (you can customize this based on your needs)
+    collections = ["users", "conversations", "messages", "executions"]
+    for collection_name in collections:
+        collection_ref = client.collection(collection_name)
+        docs = collection_ref.stream()
+        async for doc in docs:
+            await doc.reference.delete()
+
+
+@pytest.fixture(scope="function")
+async def client(db_client: AsyncClient) -> AsyncGenerator[HTTPAsyncClient, None]:
     """Create test HTTP client."""
 
-    async def override_get_db() -> AsyncGenerator[AsyncSession, None]:
-        yield db_session
+    async def override_get_db() -> AsyncClient:
+        return db_client
 
     app.dependency_overrides[get_db] = override_get_db
 
-    async with AsyncClient(app=app, base_url="http://test") as ac:
+    async with HTTPAsyncClient(app=app, base_url="http://test") as ac:
         yield ac
 
     app.dependency_overrides.clear()

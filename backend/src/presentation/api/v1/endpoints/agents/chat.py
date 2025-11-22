@@ -5,7 +5,7 @@ from uuid import UUID
 
 from dependency_injector.wiring import Provide, inject
 from fastapi import APIRouter, Depends, status
-from sqlalchemy.ext.asyncio import AsyncSession
+from google.cloud.firestore_v1 import AsyncClient
 
 from src.application.agents.dtos import (
     ChatRequestDTO,
@@ -32,7 +32,7 @@ router = APIRouter(prefix="/chat", tags=["Agent Chat"])
 async def create_conversation(
     dto: ConversationCreateDTO,
     current_user_id: UUID = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncClient = Depends(get_db),
     use_case: CreateConversationUseCase = Depends(Provide[Container.create_conversation_use_case]),
 ) -> ConversationResponseDTO:
     """
@@ -50,7 +50,7 @@ async def list_conversations(
     skip: int = 0,
     limit: int = 100,
     current_user_id: UUID = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncClient = Depends(get_db),
     use_case: ListConversationsUseCase = Depends(Provide[Container.list_conversations_use_case]),
 ) -> List[ConversationResponseDTO]:
     """
@@ -67,7 +67,7 @@ async def list_conversations(
 async def get_conversation(
     conversation_id: UUID,
     current_user_id: UUID = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncClient = Depends(get_db),
     use_case: GetConversationUseCase = Depends(Provide[Container.get_conversation_use_case]),
 ) -> ConversationDetailResponseDTO:
     """
@@ -84,7 +84,7 @@ async def get_conversation(
 async def chat(
     dto: ChatRequestDTO,
     current_user_id: UUID = Depends(get_current_user_id),
-    db: AsyncSession = Depends(get_db),
+    db: AsyncClient = Depends(get_db),
     use_case: ChatUseCase = Depends(Provide[Container.chat_use_case]),
 ) -> ChatResponseDTO:
     """

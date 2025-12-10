@@ -85,6 +85,55 @@ else
 fi
 
 echo ""
+echo "⏳ Waiting for services to start..."
+sleep 3
+
+# Health check for backend
+echo ""
+echo "🔍 Checking backend health..."
+BACKEND_RETRIES=0
+BACKEND_MAX_RETRIES=10
+while [ $BACKEND_RETRIES -lt $BACKEND_MAX_RETRIES ]; do
+    if curl -sf http://localhost:8000/docs > /dev/null 2>&1; then
+        echo "✅ Backend is responding"
+        break
+    fi
+    BACKEND_RETRIES=$((BACKEND_RETRIES + 1))
+    if [ $BACKEND_RETRIES -eq $BACKEND_MAX_RETRIES ]; then
+        echo "❌ Backend failed to start after 10 attempts"
+        echo ""
+        echo "📋 Last 20 lines of backend log:"
+        tail -20 logs/backend.log
+        echo ""
+        echo "💡 Troubleshooting tips:"
+        echo "   • Check logs/backend.log for errors"
+        echo "   • Verify backend/.env exists and is configured"
+        echo "   • Run: python3 validate_setup.py"
+        cleanup
+        exit 1
+    fi
+    sleep 1
+done
+
+# Health check for web (more lenient as it takes longer to start)
+echo "🔍 Checking web frontend..."
+WEB_RETRIES=0
+WEB_MAX_RETRIES=20
+while [ $WEB_RETRIES -lt $WEB_MAX_RETRIES ]; do
+    if curl -sf http://localhost:3000 > /dev/null 2>&1; then
+        echo "✅ Web frontend is responding"
+        break
+    fi
+    WEB_RETRIES=$((WEB_RETRIES + 1))
+    if [ $WEB_RETRIES -eq $WEB_MAX_RETRIES ]; then
+        echo "⚠️  Web frontend may still be starting"
+        echo "   Check logs/web.log if it doesn't load in your browser"
+        break
+    fi
+    sleep 1
+done
+
+echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "🎉 Development environment is running!"
 echo ""

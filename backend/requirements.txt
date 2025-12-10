@@ -13,7 +13,8 @@ python-dotenv==1.0.0
 pydantic-settings==2.1.0
 
 # Dependency Injection
-dependency-injector==4.41.0
+# Using flexible version range for better Python compatibility
+dependency-injector>=4.41.0,<5.0.0
 
 # Redis (for caching and task queue)
 redis==5.0.1
@@ -46,4 +47,5 @@ email-validator==2.1.0
 openai==1.6.1
 anthropic==0.8.1
 chromadb==0.4.22
-tiktoken==0.5.2
+# Using flexible version range for better Python compatibility
+tiktoken>=0.5.2,<1.0.0

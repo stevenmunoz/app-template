@@ -8,25 +8,33 @@ echo "🔧 Enterprise App Template - Setup"
 echo "===================================="
 echo ""
 
-# Check Python version
-echo "🐍 Checking Python version..."
-if ! command -v python3 &> /dev/null; then
-    echo "❌ Python 3 is not installed"
-    echo "   Install: brew install python@3.11 (macOS) or apt install python3.11 (Linux)"
-    exit 1
-fi
+# Smart Python version detection with automatic fallback
+echo "🐍 Detecting compatible Python version..."
 
-python_version=$(python3 --version 2>&1 | awk '{print $2}' | cut -d'.' -f1-2)
-if [ "$python_version" != "3.11" ] && [ "$python_version" != "3.10" ] && [ "$python_version" != "3.12" ]; then
-    echo "⚠️  Python $python_version detected (recommended: 3.11)"
-    echo "   This may cause compatibility issues with some dependencies"
-    read -p "   Continue anyway? (y/N) " -n 1 -r
-    echo ""
-    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
-        exit 1
+# Try to find compatible Python in order of preference
+PYTHON_CMD=""
+for py_version in python3.11 python3.12 python3.10 python3; do
+    if command -v $py_version &> /dev/null; then
+        py_ver=$($py_version --version 2>&1 | awk '{print $2}' | cut -d'.' -f1-2)
+        if [ "$py_ver" = "3.11" ] || [ "$py_ver" = "3.10" ] || [ "$py_ver" = "3.12" ]; then
+            PYTHON_CMD=$py_version
+            echo "✅ Found compatible Python $py_ver at $py_version"
+            break
+        fi
     fi
-else
-    echo "✅ Python $python_version detected"
+done
+
+if [ -z "$PYTHON_CMD" ]; then
+    echo "❌ No compatible Python version found (need 3.10, 3.11, or 3.12)"
+    echo ""
+    echo "   Python 3.13+ is not yet supported due to dependency compatibility issues."
+    echo ""
+    echo "📥 Installation options:"
+    echo "   macOS:  brew install python@3.11"
+    echo "   Ubuntu: sudo apt install python3.11 python3.11-venv"
+    echo "   Windows: Download from python.org/downloads/"
+    echo ""
+    exit 1
 fi
 echo ""
 
@@ -92,7 +100,25 @@ cd backend
 
 if [ ! -d "venv" ]; then
     echo "   Creating Python virtual environment..."
-    python3 -m venv venv
+    $PYTHON_CMD -m venv venv
+fi
+
+# Verify virtual environment uses compatible Python version
+echo "   Verifying virtual environment..."
+venv_python_version=$(./venv/bin/python --version 2>&1 | awk '{print $2}' | cut -d'.' -f1-2)
+if [ "$venv_python_version" != "3.11" ] && [ "$venv_python_version" != "3.10" ] && [ "$venv_python_version" != "3.12" ]; then
+    echo "   ⚠️  Virtual environment created with incompatible Python $venv_python_version"
+    echo "   Recreating with compatible Python..."
+    rm -rf venv
+
+    if command -v python3.11 &> /dev/null; then
+        python3.11 -m venv venv
+        echo "   ✅ Virtual environment recreated with Python 3.11"
+    else
+        echo "   ❌ Cannot create compatible virtual environment"
+        echo "      Please install Python 3.11: brew install python@3.11"
+        exit 1
+    fi
 fi
 
 echo "   Activating virtual environment..."

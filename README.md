@@ -1,7 +1,7 @@
 # Scalable App Template
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Python 3.11+](https://img.shields.io/badge/python-3.11+-blue.svg)](https://www.python.org/downloads/)
+[![Python 3.10-3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/downloads/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
 [![React](https://img.shields.io/badge/React-18+-blue.svg)](https://reactjs.org/)
@@ -50,31 +50,55 @@ This repository serves as a **reusable foundation** for building scalable applic
 
 ## 🚀 Quick Start (5 Minutes)
 
-**Prerequisites:**
-- Python 3.11+ ([Download](https://www.python.org/downloads/))
-- Node.js 18+ ([Download](https://nodejs.org/))
-- OpenAI or Anthropic API key
+### Prerequisites
 
-**Setup & Run:**
+- **Python 3.10, 3.11, or 3.12** ([Download](https://www.python.org/downloads/))
+  - ⚠️ Python 3.13+ not yet supported due to dependency compatibility
+- **Node.js 18+** ([Download](https://nodejs.org/))
+- **OpenAI or Anthropic API key** (for AI features)
+
+### Setup & Run
 
 ```bash
-# 1. One-command setup
+# 1. Check prerequisites (recommended)
+./check_prerequisites.sh
+
+# 2. One-command setup (auto-detects compatible Python)
 ./setup.sh
 
-# 2. Start everything
+# 3. Validate setup (optional but recommended)
+python3 validate_setup.py
+
+# 4. Start everything
 ./dev.sh
 ```
 
-**Your Services:**
+That's it! The setup script automatically:
+- ✅ Detects and uses compatible Python version
+- ✅ Creates virtual environment
+- ✅ Installs all dependencies
+- ✅ Generates secure secrets
+- ✅ Configures environment files
+
+### Your Services
+
 - 🔧 Backend API: http://localhost:8000
 - 📚 API Docs: http://localhost:8000/docs
 - 🌐 Web App: http://localhost:3000
-- 🔥 Firebase Emulator UI: http://localhost:4000
+- 🔥 Firebase Emulator UI: http://localhost:4000 (if Firebase CLI installed)
 
-**Stop Everything:**
+### Stop Everything
+
 ```bash
 ./stop.sh
 ```
+
+### Troubleshooting
+
+If you encounter any issues:
+- Check [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common problems and solutions
+- Run `python3 validate_setup.py` to diagnose setup issues
+- Ensure you're using Python 3.10-3.12 (not 3.13+)
 
 **📖 For more details:** See [QUICKSTART.md](QUICKSTART.md) or [RUN_INSTRUCTIONS.md](RUN_INSTRUCTIONS.md)
 
@@ -124,9 +148,12 @@ scalable-app-template/
 │   ├── architecture/          # Architecture guides
 │   ├── setup/                 # Setup guides
 │   └── deployment/            # Deployment guides
-├── setup.sh                   # One-command setup script
-├── dev.sh                     # Start development environment
+├── check_prerequisites.sh     # Check system prerequisites before setup
+├── setup.sh                   # One-command setup script (auto-detects Python)
+├── validate_setup.py          # Validate development environment setup
+├── dev.sh                     # Start development environment with health checks
 ├── stop.sh                    # Stop all services
+├── TROUBLESHOOTING.md         # Troubleshooting guide
 └── validate.py                # Template validation script
 ```
 

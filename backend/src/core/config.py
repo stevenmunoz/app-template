@@ -29,12 +29,25 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: str | List[str]) -> List[str]:
-        """Parse CORS origins from string or list."""
-        if isinstance(v, str) and not v.startswith("["):
-            return [i.strip() for i in v.split(",")]
-        elif isinstance(v, (list, str)):
+        """Parse CORS origins from string or list.
+
+        Supports both formats:
+        - Comma-separated: "http://localhost:3000,http://localhost:19006"
+        - JSON array: '["http://localhost:3000","http://localhost:19006"]'
+        """
+        if isinstance(v, str):
+            # Try JSON parsing first for array format
+            if v.startswith("["):
+                try:
+                    import json
+                    return json.loads(v)
+                except json.JSONDecodeError:
+                    pass
+            # Fall back to comma-separated format
+            return [i.strip() for i in v.split(",") if i.strip()]
+        elif isinstance(v, list):
             return v
-        raise ValueError(v)
+        raise ValueError(f"CORS_ORIGINS must be a string or list, got {type(v)}")
 
     # Firebase
     FIREBASE_PROJECT_ID: str = "demo-project"

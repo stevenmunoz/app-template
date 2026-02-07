@@ -1,277 +1,225 @@
-# Getting Started
+# Getting Started with Serverless Template
 
-Welcome to the Enterprise App Template! This guide will help you get up and running quickly.
+A **minimal serverless template** ready for your project. Replace the examples with your business logic.
 
-## Prerequisites
-
-Make sure you have the following installed:
-
-- **Docker & Docker Compose** (recommended for quickest setup)
-- **Python 3.11+** (for local backend development)
-- **Node.js 18+** (for web and mobile development)
-- **Git**
-
-## 🚀 Quickest Way to Start
-
-### Using Docker (Recommended)
-
-1. **Clone the repository**
+## 🚀 3-Step Quick Start
 
 ```bash
-git clone <your-repo-url>
-cd scalable-app-template
+# 1. Setup everything
+./setup.sh
+
+# 2. Start development
+./dev.sh
+
+# 3. Test it works
+curl http://localhost:5001/<project-id>/us-central1/health
 ```
 
-2. **Set up environment variables**
+That's it! Your serverless backend is running.
+
+## 📍 What's Running
+
+- **Emulator UI**: http://localhost:4000 (Firebase dashboard)
+- **Functions**: http://localhost:5001/\<project-id\>/us-central1/\<functionName\>
+- **Web App**: http://localhost:3000
+- **Firestore**: http://localhost:8080
+
+## 🧪 Test the Example Functions
 
 ```bash
-cp .env.example .env
-cp backend/.env.example backend/.env
-cp web/.env.example web/.env
-cp mobile/.env.example mobile/.env
+# Health check
+curl http://localhost:5001/<project-id>/us-central1/health
+
+# Hello World
+curl "http://localhost:5001/<project-id>/us-central1/helloWorld?name=YourName"
+
+# Create Item (POST)
+curl -X POST http://localhost:5001/<project-id>/us-central1/createItem \
+  -H "Content-Type: application/json" \
+  -d '{"name": "Test Item", "description": "Testing"}'
+
+# Get Items
+curl http://localhost:5001/<project-id>/us-central1/getItems
 ```
 
-3. **Start all services**
+## 📝 Add Your Own Function
 
-```bash
-docker-compose -f docker-compose.dev.yml up
-```
-
-4. **Access the applications**
-
-- Backend API: http://localhost:8000
-- API Documentation: http://localhost:8000/docs
-- PostgreSQL: localhost:5432
-- Redis: localhost:6379
-
-The backend will automatically:
-- Create the database
-- Run migrations
-- Start the API server
-
-## 📱 Running the Frontend Applications
-
-### Web App
-
-```bash
-cd web
-npm install
-npm run dev
-```
-
-Visit http://localhost:3000
-
-### Mobile App
-
-```bash
-cd mobile
-npm install
-npm start
-```
-
-Then:
-- Press `i` for iOS simulator
-- Press `a` for Android emulator
-- Scan QR code with Expo Go app
-
-## 🧪 Running Tests
-
-### Backend Tests
-
-```bash
-cd backend
-source venv/bin/activate  # Activate virtual environment
-pytest
-```
-
-### Web Tests
-
-```bash
-cd web
-npm test
-```
-
-## 🔑 First Steps
-
-### 1. Create a User Account
-
-Using the API documentation at http://localhost:8000/docs:
-
-1. Go to `POST /api/v1/users/` endpoint
-2. Click "Try it out"
-3. Enter user details:
-```json
-{
-  "email": "user@example.com",
-  "password": "password123",
-  "full_name": "John Doe"
-}
-```
-4. Execute
-
-### 2. Login
-
-1. Go to `POST /api/v1/auth/login` endpoint
-2. Enter credentials:
-```json
-{
-  "email": "user@example.com",
-  "password": "password123"
-}
-```
-3. Copy the `access_token` from the response
-
-### 3. Access Protected Endpoints
-
-1. Click the "Authorize" button at the top
-2. Enter: `Bearer <your-access-token>`
-3. Now you can access protected endpoints like `GET /api/v1/users/me`
-
-## 📚 What to Explore Next
-
-### Backend
-
-- **Domain Layer** (`backend/src/domain/`) - Business entities and rules
-- **Use Cases** (`backend/src/application/use_cases/`) - Application logic
-- **API Routes** (`backend/src/presentation/api/`) - HTTP endpoints
-- **Tests** (`backend/tests/`) - Test examples
-
-### Frontend
-
-- **Features** (`web/src/features/`) - Feature-based organization
-- **API Client** (`web/src/core/api/`) - API integration
-- **Auth Flow** (`web/src/features/auth/`) - Authentication example
-- **Routing** (`web/src/routes/`) - Route configuration
-
-### Mobile
-
-- **Core Services** (`mobile/src/core/`) - API and auth services
-- **Features** (`mobile/src/features/`) - Feature modules
-- **Navigation** (`mobile/src/navigation/`) - Navigation setup
-
-## 🏗️ Adding Your First Feature
-
-Let's add a simple "posts" feature:
-
-### 1. Create Domain Entity
-
-`backend/src/domain/entities.py`:
+### 1. Create the handler logic
+Edit `backend/functions/handlers/http_handlers.py`:
 
 ```python
-class Post:
-    def __init__(self, id: UUID, title: str, content: str, author_id: UUID):
-        self.id = id
-        self.title = title
-        self.content = content
-        self.author_id = author_id
+def my_function(request: Request) -> Tuple[Dict[str, Any], int]:
+    """Your custom business logic."""
+    data = request.get_json()
+
+    # Add your code here
+    result = {"message": "It works!", "data": data}
+
+    return json_response(result, 200)
 ```
 
-### 2. Create Repository Interface
-
-`backend/src/domain/repositories.py`:
+### 2. Register the function
+Edit `backend/functions/main.py`:
 
 ```python
-class IPostRepository(ABC):
-    @abstractmethod
-    async def create(self, post: Post) -> Post:
-        pass
+@functions_framework.http
+def myFunction(request: Request):
+    """My custom endpoint."""
+    return http_handlers.my_function(request)
 ```
 
-### 3. Create Use Case
+### 3. Test it
+```bash
+# Restart dev environment
+# Press Ctrl+C to stop
+./dev.sh
 
-`backend/src/application/use_cases/post_use_cases.py`:
+# Call your function
+curl -X POST http://localhost:5001/<project-id>/us-central1/myFunction \
+  -H "Content-Type: application/json" \
+  -d '{"test": "data"}'
+```
+
+## 🏗️ Project Structure
+
+```
+.
+├── backend/
+│   ├── functions/              # ⭐ Your serverless functions
+│   │   ├── main.py            #    Register functions here
+│   │   ├── handlers/          #    Business logic here
+│   │   └── requirements.txt   #    Add dependencies here
+│   │
+│   └── src/                   # Clean Architecture (optional)
+│       ├── domain/            # Business entities
+│       ├── application/       # Use cases
+│       └── infrastructure/    # Repositories
+│
+├── web/                       # React frontend
+├── firebase.json              # Firebase config
+├── firestore.rules           # Database security
+│
+├── setup.sh                  # One-time setup
+├── dev.sh                    # Start development
+└── deploy.sh                 # Deploy to production
+```
+
+## 🎯 Use Clean Architecture (Optional)
+
+If you want to use use cases and repositories:
 
 ```python
-class CreatePostUseCase:
-    def __init__(self, post_repository: IPostRepository):
-        self._post_repository = post_repository
+# backend/functions/handlers/http_handlers.py
+def my_function(request: Request):
+    data = request.get_json()
 
-    async def execute(self, dto: PostCreateDTO) -> PostResponseDTO:
-        post = Post.create(...)
-        created_post = await self._post_repository.create(post)
-        return PostResponseDTO.from_entity(created_post)
+    # Get container
+    container = get_container()
+
+    # Use a use case
+    use_case = container.my_use_case()
+    result = use_case.execute(data)
+
+    return json_response(result.to_dict(), 200)
 ```
 
-### 4. Create API Endpoint
+Create your use case in `backend/src/application/use_cases/`.
 
-`backend/src/presentation/api/v1/endpoints/posts.py`:
+## 📦 Add Dependencies
 
-```python
-@router.post("/posts/")
-async def create_post(dto: PostCreateDTO, use_case: CreatePostUseCase = Depends()):
-    return await use_case.execute(dto)
+Edit `backend/functions/requirements.txt`:
+
+```txt
+# Add what you need
+openai>=1.100.0         # For OpenAI
+anthropic>=0.30.*       # For Anthropic/Claude
+PyPDF2>=3.0.1          # For PDF processing
+pillow>=10.0.0         # For image processing
 ```
 
-### 5. Add to Frontend
+Then reinstall:
+```bash
+cd backend/functions
+source venv/bin/activate
+pip install -r requirements.txt
+```
 
-`web/src/features/posts/components/CreatePostForm.tsx`:
+## 🌐 Call from Frontend
 
 ```typescript
-export const CreatePostForm = () => {
-  const { mutate: createPost } = useCreatePost();
-  // Component implementation
-};
+// Example: Call a function from React
+const response = await fetch(
+  'http://localhost:5001/<project-id>/us-central1/myFunction',
+  {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ data: 'test' })
+  }
+);
+
+const result = await response.json();
 ```
 
-## 🛠️ Development Workflow
+See `web/CLOUD_FUNCTIONS_API.md` for more details.
 
-1. **Create a feature branch**
+## 🚀 Deploy to Production
+
 ```bash
-git checkout -b feature/your-feature-name
+# Deploy everything
+./deploy.sh
 ```
 
-2. **Make your changes**
-- Write code following the established patterns
-- Add tests for new functionality
-- Update documentation if needed
+Your functions will be live at:
+```
+https://us-central1-<YOUR_PROJECT_ID>.cloudfunctions.net/<functionName>
+```
 
-3. **Run tests**
+## 📚 Documentation
+
+- **Functions Guide**: `backend/functions/README.md`
+- **Frontend Integration**: `web/CLOUD_FUNCTIONS_API.md`
+- **Validation**: `VALIDATION.md`
+- **Migration Details**: `MIGRATION.md`
+
+## 🆘 Troubleshooting
+
+### Emulator won't start
 ```bash
-# Backend
-cd backend && pytest
+# Check Firebase CLI
+firebase --version
 
-# Web
-cd web && npm test
+# Reinstall if needed
+npm install -g firebase-tools
 ```
 
-4. **Commit your changes**
+### Function errors
 ```bash
-git add .
-git commit -m "feat: add your feature description"
+# Check logs
+tail -f logs/firebase.log
+
+# Look for Python errors
 ```
 
-Pre-commit hooks will automatically:
-- Format your code
-- Run linters
-- Check types
-
-5. **Push and create PR**
+### Dependencies issues
 ```bash
-git push origin feature/your-feature-name
+# Reinstall functions dependencies
+cd backend/functions
+rm -rf venv
+python3.11 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
 ```
 
-## 📖 Next Steps
+## 💡 Tips
 
-- Read [Clean Architecture](docs/architecture/CLEAN_ARCHITECTURE.md) to understand the architecture
-- Check [Development Setup](docs/setup/DEVELOPMENT_SETUP.md) for detailed setup instructions
-- Review [Deployment Guide](docs/deployment/DEPLOYMENT.md) when ready to deploy
-- Explore the sample authentication feature to see patterns in action
+1. **Start simple** - Use the example functions as templates
+2. **Test locally** - Always test with `./dev.sh` before deploying
+3. **Check logs** - Use `tail -f logs/firebase.log` to debug
+4. **One function at a time** - Add features incrementally
+5. **Deploy often** - Serverless makes deployments fast and cheap
 
-## 🆘 Need Help?
+## ✅ You're Ready!
 
-- Check the [Troubleshooting](docs/setup/DEVELOPMENT_SETUP.md#troubleshooting) section
-- Review existing code examples in the template
-- Check the API documentation at http://localhost:8000/docs
-- Look at test files for usage examples
+Replace the example functions with your business logic and start building your serverless app.
 
-## 🎯 Pro Tips
-
-- Use the interactive API docs for testing endpoints
-- Enable auto-reload for both backend and frontend
-- Use Docker for consistent development environment
-- Write tests as you develop features
-- Follow the existing code patterns and structure
-- Keep business logic in the domain layer
-- Use dependency injection for testability
-
-Happy coding! 🚀
+**Happy coding!** 🎉

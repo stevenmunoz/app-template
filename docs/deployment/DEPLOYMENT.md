@@ -1,439 +1,453 @@
 # Deployment Guide
 
-This guide covers deploying the Enterprise App Template to production.
+Deploy your serverless app to Firebase with a single command.
 
-## Pre-deployment Checklist
+## Quick Deploy
 
-- [ ] All tests passing
+```bash
+./deploy.sh
+```
+
+That's it! Your app is live in ~2-5 minutes.
+
+## Pre-Deployment Checklist
+
+- [ ] Firebase project created (or use existing)
+- [ ] Logged into Firebase CLI
 - [ ] Environment variables configured
-- [ ] Database migrations ready
-- [ ] SSL certificates obtained
-- [ ] Domain names configured
-- [ ] Monitoring and logging set up
-- [ ] Backup strategy in place
+- [ ] Functions tested locally (`./dev.sh`)
+- [ ] Web app builds successfully
+- [ ] Firestore rules configured
 
-## Deployment Options
+## Step-by-Step Deployment
 
-### Option 1: Docker Compose (Simple)
+### 1. Create Firebase Project
 
-Best for small-scale deployments or staging environments.
+**Option A: Use Firebase Console**
+1. Go to [Firebase Console](https://console.firebase.google.com/)
+2. Click "Add project"
+3. Enter project name
+4. Enable Google Analytics (optional)
 
+**Option B: Use CLI**
 ```bash
-# On your server
-git clone <repository-url>
-cd scalable-app-template
-
-# Set environment variables
-cp .env.example .env
-# Edit .env with production values
-
-# Build and start services
-docker-compose up -d
-
-# View logs
-docker-compose logs -f
+firebase projects:create your-project-id
 ```
 
-### Option 2: Kubernetes (Scalable)
-
-For production environments requiring high availability and scalability.
-
-#### Prerequisites
-
-- Kubernetes cluster (EKS, GKE, AKS, or self-hosted)
-- kubectl configured
-- Docker images pushed to registry
-
-#### Deploy to Kubernetes
+### 2. Login to Firebase
 
 ```bash
-# Create namespace
-kubectl create namespace enterprise-app
-
-# Create secrets
-kubectl create secret generic app-secrets \
-  --from-literal=database-url=$DATABASE_URL \
-  --from-literal=secret-key=$SECRET_KEY \
-  -n enterprise-app
-
-# Apply configurations
-kubectl apply -f k8s/ -n enterprise-app
-
-# Check deployment status
-kubectl get pods -n enterprise-app
-kubectl get services -n enterprise-app
+firebase login
 ```
 
-### Option 3: Cloud Platforms
-
-#### AWS Deployment
-
-**Backend (ECS + RDS):**
+### 3. Initialize Firebase (First Time Only)
 
 ```bash
-# Build and push Docker image
-docker build -f docker/backend.Dockerfile -t backend:latest .
-docker tag backend:latest $AWS_ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/backend:latest
-docker push $AWS_ACCOUNT_ID.dkr.ecr.$REGION.amazonaws.com/backend:latest
+firebase init
 
-# Deploy to ECS using AWS CLI or Terraform
+# Select:
+# - Functions (Python)
+# - Firestore
+# - Hosting
+# - Storage (optional)
+
+# Choose existing project or create new one
+firebase use <your-project-id>
 ```
 
-**Frontend (S3 + CloudFront):**
+### 4. Configure Environment
+
+**Update `.firebaserc`:**
+```json
+{
+  "projects": {
+    "default": "your-project-id"
+  }
+}
+```
+
+**Set environment variables:**
+```bash
+# For functions
+firebase functions:config:set \
+  app.environment="production" \
+  openai.api_key="sk-..." \
+  anthropic.api_key="sk-ant-..."
+
+# View config
+firebase functions:config:get
+```
+
+### 5. Build Frontend
 
 ```bash
 cd web
 npm run build
-
-# Upload to S3
-aws s3 sync dist/ s3://your-bucket-name
-
-# Invalidate CloudFront cache
-aws cloudfront create-invalidation \
-  --distribution-id YOUR_DISTRIBUTION_ID \
-  --paths "/*"
+cd ..
 ```
 
-#### Google Cloud Platform
+### 6. Deploy
 
+**Deploy everything:**
 ```bash
-# Build and deploy backend to Cloud Run
-gcloud builds submit --tag gcr.io/$PROJECT_ID/backend
-gcloud run deploy backend \
-  --image gcr.io/$PROJECT_ID/backend \
-  --platform managed \
-  --region us-central1
-
-# Deploy frontend to Cloud Storage + Cloud CDN
-cd web
-npm run build
-gsutil -m rsync -r dist gs://your-bucket-name
+./deploy.sh
 ```
 
-#### Azure
-
+**Or deploy specific services:**
 ```bash
-# Deploy backend to Azure Container Instances
-az container create \
-  --resource-group myResourceGroup \
-  --name backend \
-  --image your-registry.azurecr.io/backend:latest \
-  --ports 8000
+# Functions only
+firebase deploy --only functions
 
-# Deploy frontend to Azure Static Web Apps
-cd web
-npm run build
-# Use Azure Portal or CLI to deploy
+# Hosting only
+firebase deploy --only hosting
+
+# Firestore rules only
+firebase deploy --only firestore:rules
+
+# Multiple services
+firebase deploy --only functions,hosting
 ```
 
-## Environment Configuration
-
-### Production Environment Variables
-
-**Backend:**
-
-```bash
-# Application
-PROJECT_NAME=Enterprise App
-VERSION=1.0.0
-ENVIRONMENT=production
-DEBUG=false
-
-# Security
-SECRET_KEY=<generate-strong-random-key>
-JWT_SECRET=<generate-strong-random-key>
-ACCESS_TOKEN_EXPIRE_MINUTES=15
-REFRESH_TOKEN_EXPIRE_DAYS=7
-
-# Database
-DATABASE_URL=postgresql+asyncpg://user:password@host:5432/dbname
-DATABASE_URL_SYNC=postgresql://user:password@host:5432/dbname
-
-# Redis
-REDIS_URL=redis://host:6379/0
-
-# CORS
-CORS_ORIGINS=https://yourdomain.com,https://www.yourdomain.com
-
-# Monitoring
-SENTRY_DSN=https://your-sentry-dsn
-```
-
-**Web:**
-
-```bash
-VITE_API_URL=https://api.yourdomain.com/api/v1
-VITE_APP_NAME=Enterprise App
-```
-
-## Database Setup
-
-### Initial Database Setup
-
-```bash
-# Connect to production database
-psql $DATABASE_URL
-
-# Or using Docker
-docker exec -it production-db psql -U postgres
-
-# Run migrations
-alembic upgrade head
-```
-
-### Database Backups
-
-**Automated Backups (PostgreSQL):**
-
-```bash
-# Create backup script
-#!/bin/bash
-DATE=$(date +%Y%m%d_%H%M%S)
-BACKUP_DIR=/backups
-FILENAME="backup_$DATE.sql"
-
-pg_dump $DATABASE_URL > $BACKUP_DIR/$FILENAME
-gzip $BACKUP_DIR/$FILENAME
-
-# Upload to S3
-aws s3 cp $BACKUP_DIR/$FILENAME.gz s3://your-backup-bucket/
-
-# Keep only last 30 days
-find $BACKUP_DIR -name "*.gz" -mtime +30 -delete
-```
-
-**Schedule with cron:**
-
-```bash
-# Run daily at 2 AM
-0 2 * * * /path/to/backup-script.sh
-```
-
-## SSL/TLS Configuration
-
-### Using Let's Encrypt with Nginx
-
-```bash
-# Install certbot
-apt-get install certbot python3-certbot-nginx
-
-# Obtain certificate
-certbot --nginx -d yourdomain.com -d www.yourdomain.com
-
-# Auto-renewal (cron)
-0 0 1 * * certbot renew --quiet
-```
-
-### Using Cloud Provider SSL
-
-Most cloud providers offer managed SSL certificates:
-- AWS Certificate Manager (ACM)
-- Google Cloud Managed SSL
-- Azure App Service Certificates
-
-## Monitoring and Logging
-
-### Application Monitoring
-
-**Sentry (Error Tracking):**
-
-```python
-# Already configured in src/main.py
-# Just set SENTRY_DSN environment variable
-```
-
-**Prometheus + Grafana:**
-
-```yaml
-# Add Prometheus metrics endpoint
-from prometheus_fastapi_instrumentator import Instrumentator
-
-Instrumentator().instrument(app).expose(app)
-```
-
-### Log Aggregation
-
-**Using ELK Stack:**
-
-```yaml
-# docker-compose.yml
-services:
-  elasticsearch:
-    image: elasticsearch:8.11.0
-
-  logstash:
-    image: logstash:8.11.0
-
-  kibana:
-    image: kibana:8.11.0
-```
-
-**Using Cloud Services:**
-- AWS CloudWatch
-- Google Cloud Logging
-- Azure Monitor
-
-## Performance Optimization
-
-### Backend Optimization
-
-1. **Enable caching:**
-
-```python
-# Redis caching example
-from redis import Redis
-cache = Redis.from_url(settings.REDIS_URL)
-
-@app.get("/expensive-operation")
-async def cached_endpoint():
-    cached = cache.get("result")
-    if cached:
-        return json.loads(cached)
-
-    result = expensive_operation()
-    cache.setex("result", 3600, json.dumps(result))
-    return result
-```
-
-2. **Database connection pooling:**
-
-Already configured in `src/infrastructure/database.py`
-
-3. **Background tasks:**
-
-```python
-# Use Celery for long-running tasks
-from celery import Celery
-
-celery = Celery('tasks', broker=settings.CELERY_BROKER_URL)
-
-@celery.task
-def send_email(user_id: str):
-    # Send email logic
-    pass
-```
-
-### Frontend Optimization
-
-1. **Build optimizations:**
-
-Already configured in `vite.config.ts`
-
-2. **CDN for static assets:**
-
-Configure your CDN to serve from the build directory.
-
-3. **Compression:**
-
-Nginx gzip configuration already in `docker/nginx.conf`
-
-## Health Checks
-
-**Backend health endpoint:**
-
-```python
-@app.get("/health")
-async def health_check():
-    return {
-        "status": "healthy",
-        "version": settings.VERSION,
-        "database": await check_database_health(),
-        "redis": await check_redis_health(),
+## Deployment Configuration
+
+### firebase.json
+
+```json
+{
+  "functions": [
+    {
+      "source": "backend/functions",
+      "runtime": "python311",
+      "ignore": ["venv", ".git", "__pycache__"],
+      "timeout": "60s",
+      "memory": "256MB"
     }
+  ],
+  "hosting": {
+    "public": "web/dist",
+    "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  }
+}
 ```
 
-**Kubernetes health checks:**
+### Function Configuration
 
-```yaml
-livenessProbe:
-  httpGet:
-    path: /health
-    port: 8000
-  initialDelaySeconds: 30
-  periodSeconds: 10
-
-readinessProbe:
-  httpGet:
-    path: /health
-    port: 8000
-  initialDelaySeconds: 5
-  periodSeconds: 5
+**Increase timeout (if needed):**
+```json
+{
+  "functions": [{
+    "timeout": "300s"  // Max 9 minutes
+  }]
+}
 ```
 
-## Scaling
-
-### Horizontal Scaling
-
-**Backend:**
-- Stateless design allows easy horizontal scaling
-- Use load balancer (ALB, GCP Load Balancer, etc.)
-- Scale based on CPU/memory metrics
-
-**Database:**
-- Read replicas for read-heavy workloads
-- Connection pooling to manage connections
-- Consider sharding for very large datasets
-
-**Redis:**
-- Redis Cluster for high availability
-- Redis Sentinel for automatic failover
-
-### Auto-scaling Configuration
-
-**Kubernetes HPA:**
-
-```yaml
-apiVersion: autoscaling/v2
-kind: HorizontalPodAutoscaler
-metadata:
-  name: backend-hpa
-spec:
-  scaleTargetRef:
-    apiVersion: apps/v1
-    kind: Deployment
-    name: backend
-  minReplicas: 2
-  maxReplicas: 10
-  metrics:
-  - type: Resource
-    resource:
-      name: cpu
-      target:
-        type: Utilization
-        averageUtilization: 70
+**Increase memory (if needed):**
+```json
+{
+  "functions": [{
+    "memory": "512MB"  // Options: 128MB, 256MB, 512MB, 1GB, 2GB
+  }]
+}
 ```
 
-## Security Best Practices
+**Set region:**
+```json
+{
+  "functions": [{
+    "region": "us-central1"  // or europe-west1, asia-east1, etc.
+  }]
+}
+```
 
-1. **Use HTTPS everywhere**
-2. **Set secure headers** (already configured in middleware)
-3. **Keep dependencies updated**
-4. **Use secrets management** (AWS Secrets Manager, HashiCorp Vault)
-5. **Enable rate limiting** (already configured)
-6. **Regular security audits**
-7. **Database encryption at rest**
-8. **Network isolation** (VPC, security groups)
+## Environment Variables
 
-## Rollback Strategy
+### Development (.env)
+```bash
+# backend/.env
+FIREBASE_PROJECT_ID=your-project-id
+USE_FIREBASE_EMULATOR=true
+OPENAI_API_KEY=sk-...
+```
+
+### Production (Firebase Config)
+```bash
+firebase functions:config:set \
+  app.environment="production" \
+  firebase.project_id="your-project-id" \
+  openai.api_key="sk-..."
+```
+
+**Access in code:**
+```python
+import os
+from firebase_functions import config
+
+# Development (reads .env)
+api_key = os.getenv('OPENAI_API_KEY')
+
+# Production (reads Firebase config)
+api_key = config().get('openai', {}).get('api_key')
+```
+
+## Custom Domain
+
+### 1. Add Domain in Firebase Console
+1. Go to Hosting → Add custom domain
+2. Enter your domain (e.g., `app.example.com`)
+3. Follow DNS verification steps
+
+### 2. Update DNS Records
+Add the records Firebase provides (usually A or CNAME).
+
+### 3. SSL Certificate
+Firebase automatically provisions SSL certificates (can take up to 24 hours).
+
+## Monitoring
+
+### View Logs
+
+**Functions logs:**
+```bash
+firebase functions:log
+```
+
+**Specific function:**
+```bash
+firebase functions:log --only helloWorld
+```
+
+**Follow logs:**
+```bash
+firebase functions:log --tail
+```
+
+### Firebase Console
+
+1. Go to [Firebase Console](https://console.firebase.google.com/)
+2. Select your project
+3. Navigate to:
+   - **Functions** - Invocations, errors, execution time
+   - **Firestore** - Database usage, requests
+   - **Hosting** - Bandwidth, requests
+   - **Analytics** - User behavior (if enabled)
+
+### Set Up Alerts
+
+1. Functions → Usage → Set budget alerts
+2. Configure email notifications
+3. Set thresholds (e.g., 80%, 90%, 100%)
+
+## Rollback
+
+### Rollback Functions
 
 ```bash
-# Docker Compose
-docker-compose down
+# List previous versions
+firebase functions:list --json
+
+# Rollback to previous version
+# (Not directly supported - redeploy previous code)
 git checkout <previous-commit>
-docker-compose up -d
-
-# Kubernetes
-kubectl rollout undo deployment/backend -n enterprise-app
-
-# Database migration rollback
-alembic downgrade -1
+firebase deploy --only functions
+git checkout main
 ```
 
-## Post-Deployment
+### Rollback Hosting
 
-1. **Verify all services are running**
-2. **Run smoke tests**
-3. **Monitor error rates**
-4. **Check performance metrics**
-5. **Verify backups are working**
-6. **Update documentation**
+```bash
+# List previous deployments
+firebase hosting:channel:list
+
+# Rollback (clone previous version)
+firebase hosting:clone <source>:live <target>:live
+```
+
+## CI/CD Integration
+
+### GitHub Actions
+
+Create `.github/workflows/deploy.yml`:
+
+```yaml
+name: Deploy to Firebase
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+
+      - name: Setup Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          cd web && npm install
+          cd ../backend/functions
+          pip install -r requirements.txt
+
+      - name: Build web
+        run: cd web && npm run build
+
+      - name: Deploy to Firebase
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: '${{ secrets.GITHUB_TOKEN }}'
+          firebaseServiceAccount: '${{ secrets.FIREBASE_SERVICE_ACCOUNT }}'
+          projectId: your-project-id
+```
+
+### GitLab CI
+
+Create `.gitlab-ci.yml`:
+
+```yaml
+deploy:
+  image: node:18
+  script:
+    - npm install -g firebase-tools
+    - cd web && npm install && npm run build && cd ..
+    - firebase deploy --token $FIREBASE_TOKEN
+  only:
+    - main
+```
+
+## Cost Management
+
+### Free Tier Limits (Monthly)
+- Functions: 2M invocations, 400K GB-sec
+- Firestore: 1 GB storage, 50K reads, 20K writes
+- Hosting: 10 GB bandwidth
+
+### Optimize Costs
+
+1. **Minimize cold starts:**
+   ```python
+   # Use global variables
+   _container = None
+
+   def get_container():
+       global _container
+       if _container is None:
+           _container = Container()
+       return _container
+   ```
+
+2. **Cache expensive operations:**
+   ```python
+   from functools import lru_cache
+
+   @lru_cache(maxsize=128)
+   def expensive_query(param):
+       return db.collection('items').get()
+   ```
+
+3. **Set memory appropriately:**
+   - Most functions: 256MB
+   - Heavy processing: 512MB-1GB
+   - Don't over-provision
+
+4. **Monitor usage:**
+   ```bash
+   firebase functions:log --json | jq '.usage'
+   ```
+
+## Troubleshooting
+
+### Deployment Fails
+
+**Check Firebase login:**
+```bash
+firebase logout
+firebase login
+```
+
+**Verify project:**
+```bash
+firebase projects:list
+firebase use <project-id>
+```
+
+**Check build:**
+```bash
+cd web
+npm run build
+cd ..
+```
+
+### Function Not Accessible
+
+**Check deployment:**
+```bash
+firebase functions:list
+```
+
+**Check logs:**
+```bash
+firebase functions:log --only <functionName>
+```
+
+**Verify URL:**
+```
+https://us-central1-<project-id>.cloudfunctions.net/<functionName>
+```
+
+### CORS Errors
+
+Add CORS headers to functions:
+```python
+def my_function(request):
+    headers = {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type'
+    }
+
+    if request.method == 'OPTIONS':
+        return ('', 204, headers)
+
+    result = {"message": "Success"}
+    return (result, 200, headers)
+```
+
+## Production Checklist
+
+- [ ] Environment variables configured
+- [ ] Firestore security rules deployed
+- [ ] Storage rules deployed (if using)
+- [ ] Custom domain configured (optional)
+- [ ] SSL certificate active
+- [ ] Budget alerts set up
+- [ ] Monitoring configured
+- [ ] Backup strategy in place
+- [ ] Team access configured
+- [ ] API keys rotated (if needed)
+
+## Learn More
+
+- [Firebase Functions Docs](https://firebase.google.com/docs/functions)
+- [Firebase Hosting Docs](https://firebase.google.com/docs/hosting)
+- [Firestore Security Rules](https://firebase.google.com/docs/firestore/security/get-started)
+- [Firebase Console](https://console.firebase.google.com/)

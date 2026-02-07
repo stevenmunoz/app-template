@@ -1,27 +1,19 @@
-# FastAPI and server
-fastapi==0.104.1
-uvicorn[standard]==0.24.0
-python-multipart==0.0.6
-
-# Database - Firebase
+# Firebase Admin SDK
 firebase-admin==6.5.0
 
-# Authentication
+# Google Cloud (for Firestore async client)
+google-cloud-firestore==2.18.*
+
+# Authentication & Security
 python-jose[cryptography]==3.3.0
 passlib[bcrypt]==1.7.4
+
+# Configuration
 python-dotenv==1.0.0
 pydantic-settings==2.1.0
 
 # Dependency Injection
-# Using flexible version range for better Python compatibility
 dependency-injector>=4.41.0,<5.0.0
-
-# Redis (for caching and task queue)
-redis==5.0.1
-hiredis==2.2.3
-
-# Background tasks
-celery==5.3.4
 
 # Testing
 pytest==7.4.3
@@ -36,16 +28,14 @@ isort==5.13.2
 ruff==0.1.8
 mypy==1.7.1
 
-# Monitoring
-sentry-sdk[fastapi]==1.39.1
-
 # Utilities
 python-slugify==8.0.1
 email-validator==2.1.0
 
-# AI/Agent Services
-openai==1.6.1
-anthropic==0.8.1
-chromadb==0.4.22
-# Using flexible version range for better Python compatibility
-tiktoken>=0.5.2,<1.0.0
+# AI/Agent Services (Optional - uncomment if needed)
+# openai>=1.100.0
+# anthropic>=0.30.*
+# chromadb==0.4.22
+# tiktoken>=0.5.2,<1.0.0
+
+# Note: Cloud Functions dependencies are in backend/functions/requirements.txt

@@ -5,6 +5,9 @@
 import Constants from 'expo-constants';
 
 export const config = {
-  apiUrl: Constants.expoConfig?.extra?.apiUrl || 'http://localhost:8000/api/v1',
+  // Cloud Functions URL
+  // Local: http://localhost:5001/<project-id>/us-central1
+  // Production: https://us-central1-<project-id>.cloudfunctions.net
+  apiUrl: Constants.expoConfig?.extra?.functionsUrl || 'http://localhost:5001',
   appName: Constants.expoConfig?.name || 'Enterprise App',
 } as const;

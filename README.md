@@ -1,205 +1,306 @@
 # Scalable App Template
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10-3.12](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue.svg)](https://www.python.org/downloads/)
+[![Node.js 18+](https://img.shields.io/badge/node.js-18+-green.svg)](https://nodejs.org/)
+[![Firebase](https://img.shields.io/badge/Firebase-Cloud%20Functions-orange.svg)](https://firebase.google.com/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.0+-blue.svg)](https://www.typescriptlang.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.104+-green.svg)](https://fastapi.tiangolo.com/)
-[![React](https://img.shields.io/badge/React-18+-blue.svg)](https://reactjs.org/)
-[![Firebase](https://img.shields.io/badge/Firebase-Firestore-orange.svg)](https://firebase.google.com/)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/psf/black)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-A production-ready, enterprise-grade project template for building modern full-stack applications with web and mobile clients.
+> **A production-ready serverless full-stack template** for building scalable applications with Firebase Cloud Functions, React, and Clean Architecture. Go from zero to deployed in minutes, not days.
 
-## Overview
+## 🎯 Why This Template?
 
-This repository serves as a **reusable foundation** for building scalable applications following SOLID principles, clean architecture, and industry best practices. It's designed to be cloned and customized for different project types.
+- **🚀 Ship Faster** - Start with working code, not a blank screen
+- **💰 Save Money** - Serverless = $0-5/month (vs $50-100/month for traditional servers)
+- **📈 Scale Automatically** - From 0 to millions of requests without configuration
+- **🏗️ Built Right** - Clean Architecture means maintainable, testable code
+- **🔥 Firebase Powered** - Authentication, database, hosting, and functions in one platform
 
-## Tech Stack
+## ✨ What's Included
 
-- **Frontend Web:** React + TypeScript
-- **Mobile:** Expo (React Native with TypeScript)
-- **Backend:** Python with FastAPI
-- **Database:** Firebase Firestore
-- **Architecture:** Clean Architecture with SOLID principles
+Out of the box, you get:
 
-## Key Features
+- ✅ **Serverless Backend** - Firebase Cloud Functions (Python)
+- ✅ **React Frontend** - Modern web app with TypeScript
+- ✅ **Mobile App** - React Native (Expo) ready to go
+- ✅ **Clean Architecture** - Domain, Application, Infrastructure layers
+- ✅ **Firebase Auth** - User authentication ready
+- ✅ **Firestore Database** - NoSQL database with real-time sync
+- ✅ **Example Functions** - Working API endpoints to learn from
+- ✅ **Type Safety** - TypeScript + Python type hints throughout
+- ✅ **Testing Setup** - pytest configured and ready
+- ✅ **One-Command Setup** - `./setup.sh` and you're running
+- ✅ **One-Command Deploy** - `./deploy.sh` and you're live
 
-### Core Architecture
-- ✅ Production-ready architecture
-- ✅ SOLID principles implementation
-- ✅ Clean, layered architecture (Domain, Application, Infrastructure, Presentation)
-- ✅ Type-safe codebase (TypeScript + Python type hints)
-- ✅ Comprehensive testing setup
-- ✅ CI/CD pipeline ready
-- ✅ Docker containerization
-- ✅ API documentation auto-generation
-- ✅ Shared code between web and mobile
-- ✅ Security best practices
-- ✅ Scalability considerations built-in
-
-### Agentic Services Baseline 🤖
-- ✅ Multi-provider LLM integration (OpenAI, Anthropic, Local)
-- ✅ Conversational AI with context management
-- ✅ Tool/Function calling capabilities
-- ✅ RAG (Retrieval Augmented Generation) support
-- ✅ Vector store integration (ChromaDB, Pinecone, in-memory)
-- ✅ Agent execution tracking and metrics
-- ✅ Chat interface components (web/mobile ready)
-- ✅ Extensible tool system
-- ✅ Production-ready agent orchestration
-
-## 🚀 Quick Start (5 Minutes)
+## 🚀 Quick Start
 
 ### Prerequisites
 
-- **Python 3.10, 3.11, or 3.12** ([Download](https://www.python.org/downloads/))
-  - ⚠️ Python 3.13+ not yet supported due to dependency compatibility
-- **Node.js 18+** ([Download](https://nodejs.org/))
-- **OpenAI or Anthropic API key** (for AI features)
+- Python 3.10, 3.11, or 3.12
+- Node.js 18 or higher
+- 5 minutes of your time
 
-### Setup & Run
+### Get Running (3 Commands)
 
 ```bash
-# 1. Check prerequisites (recommended)
-./check_prerequisites.sh
-
-# 2. One-command setup (auto-detects compatible Python)
+# 1. Setup everything (auto-installs Firebase CLI)
 ./setup.sh
 
-# 3. Validate setup (optional but recommended)
-python3 validate_setup.py
-
-# 4. Start everything
+# 2. Start development environment
 ./dev.sh
+
+# 3. Test your first function
+curl http://localhost:5001/<project-id>/us-central1/health
 ```
 
-That's it! The setup script automatically:
-- ✅ Detects and uses compatible Python version
-- ✅ Creates virtual environment
-- ✅ Installs all dependencies
-- ✅ Generates secure secrets
-- ✅ Configures environment files
+### Your Services Are Ready
 
-### Your Services
+- 🔥 **Firebase Emulator UI**: http://localhost:4000
+- ⚡ **Cloud Functions**: http://localhost:5001
+- 🌐 **Web App**: http://localhost:3000
+- 📊 **Firestore Database**: http://localhost:8080
 
-- 🔧 Backend API: http://localhost:8000
-- 📚 API Docs: http://localhost:8000/docs
-- 🌐 Web App: http://localhost:3000
-- 🔥 Firebase Emulator UI: http://localhost:4000 (if Firebase CLI installed)
+## 🏗️ Architecture
 
-### Stop Everything
-
-```bash
-./stop.sh
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    Frontend Clients                          │
+│         (React Web + React Native Mobile)                    │
+└────────────────────┬────────────────────────────────────────┘
+                     │ HTTPS
+                     ↓
+┌─────────────────────────────────────────────────────────────┐
+│              Firebase Cloud Functions                        │
+│                  (Python Serverless)                         │
+│                                                              │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
+│  │ helloWorld   │  │ createItem   │  │ health       │      │
+│  └──────┬───────┘  └──────┬───────┘  └──────────────┘      │
+│         └──────────────────┴──────────────────┐             │
+│                                                │             │
+│                         Handlers               │             │
+│                            ↓                                 │
+│                      Use Cases                               │
+│                            ↓                                 │
+└────────────────────────────┼─────────────────────────────────┘
+                             ↓
+                      ┌──────────────┐
+                      │  Firestore   │
+                      │  (Database)  │
+                      └──────────────┘
 ```
 
-### Troubleshooting
-
-If you encounter any issues:
-- Check [TROUBLESHOOTING.md](TROUBLESHOOTING.md) for common problems and solutions
-- Run `python3 validate_setup.py` to diagnose setup issues
-- Ensure you're using Python 3.10-3.12 (not 3.13+)
-
-**📖 For more details:** See [QUICKSTART.md](QUICKSTART.md) or [RUN_INSTRUCTIONS.md](RUN_INSTRUCTIONS.md)
-
-### Customize for Your Project
-
-1. Update project name and branding
-2. Configure environment variables for your needs
-3. Add your specific business features
-4. Customize authentication/authorization rules
-5. Set up deployment targets
-6. Configure monitoring and logging
-
-## Project Structure
+## 📁 Project Structure
 
 ```
 scalable-app-template/
-├── backend/                    # Python FastAPI backend
-│   ├── src/
-│   │   ├── domain/            # Business entities and interfaces
-│   │   ├── application/       # Use cases and DTOs
-│   │   ├── infrastructure/    # Firestore repositories and external services
-│   │   ├── presentation/      # API routes and controllers
-│   │   └── core/              # Configuration and utilities
-│   ├── tests/                 # Backend tests
-│   ├── firebase.json          # Firebase emulator configuration
-│   └── firestore.rules        # Firestore security rules
 │
-├── web/                       # React TypeScript web app
-│   ├── src/
-│   │   ├── features/          # Feature modules
-│   │   ├── shared/            # Shared components
-│   │   ├── core/              # API client, auth, config
-│   │   ├── routes/            # Routing configuration
-│   │   └── pages/             # Page components
-│   └── tests/                 # Web tests
+├── backend/
+│   ├── functions/              # 🔥 Your serverless API
+│   │   ├── main.py            # Register Cloud Functions here
+│   │   ├── handlers/          # HTTP request handlers
+│   │   └── requirements.txt   # Function dependencies
+│   │
+│   └── src/                   # 🏛️ Clean Architecture
+│       ├── domain/            # Business entities & rules
+│       ├── application/       # Use cases (business logic)
+│       └── infrastructure/    # Database & external services
 │
-├── mobile/                    # Expo React Native app
-│   ├── src/
-│   │   ├── features/          # Feature modules
-│   │   ├── shared/            # Shared components
-│   │   ├── navigation/        # Navigation config
-│   │   └── core/              # API client, auth, config
-│   └── __tests__/             # Mobile tests
+├── web/                       # ⚛️ React frontend
+│   └── src/
 │
-├── .github/workflows/         # CI/CD pipelines
-├── docs/                      # Documentation
-│   ├── architecture/          # Architecture guides
-│   ├── setup/                 # Setup guides
-│   └── deployment/            # Deployment guides
-├── check_prerequisites.sh     # Check system prerequisites before setup
-├── setup.sh                   # One-command setup script (auto-detects Python)
-├── validate_setup.py          # Validate development environment setup
-├── dev.sh                     # Start development environment with health checks
-├── stop.sh                    # Stop all services
-├── TROUBLESHOOTING.md         # Troubleshooting guide
-└── validate.py                # Template validation script
+├── mobile/                    # 📱 React Native app (Expo)
+│   └── src/
+│
+├── docs/                      # 📚 Full documentation
+│
+├── firebase.json              # Firebase configuration
+├── firestore.rules           # Database security rules
+│
+├── setup.sh                  # 🛠️ One-time setup
+├── dev.sh                    # 🚀 Start development
+└── deploy.sh                 # 🌐 Deploy to production
 ```
 
-## Documentation
+## 💡 Quick Example: Add Your First Function
 
-### Architecture & Setup
-- **[Clean Architecture](docs/architecture/CLEAN_ARCHITECTURE.md)** - Architecture principles and patterns
-- **[Development Setup](docs/setup/DEVELOPMENT_SETUP.md)** - Detailed development setup guide
-- **[Deployment Guide](docs/deployment/DEPLOYMENT.md)** - Production deployment instructions
-- **[API Documentation](http://localhost:8000/docs)** - Interactive API documentation (when running)
+### Step 1: Create Handler
 
-### Agentic Services
-- **[Agentic Services Summary](docs/agentic/SUMMARY.md)** - Overview of AI/Agent capabilities
-- **[Agentic Architecture](docs/agentic/AGENTIC_ARCHITECTURE.md)** - AI/Agent services architecture
-- **[Quick Start: Agents](docs/agentic/QUICK_START_AGENTS.md)** - Get started with AI agents in minutes
-- **[Agent Examples](backend/examples/agent_config.json)** - Pre-configured agent templates
+Edit `backend/functions/handlers/http_handlers.py`:
 
-## Philosophy
+```python
+def my_function(request: Request) -> Tuple[Dict[str, Any], int]:
+    """Your custom endpoint."""
+    data = request.get_json()
 
-This template embodies the **dream architecture** of a super senior software engineer:
+    # Add your business logic here
+    result = {
+        "message": "Hello from my function!",
+        "received": data
+    }
 
-- **No compromises:** Production-ready from day one
-- **Principles over frameworks:** Business logic decoupled from implementation details
-- **Zero technical debt:** Clean foundation to build upon
-- **Scalability first:** Designed to grow with your application
-- **Developer experience:** Minimal setup, maximum productivity
+    return json_response(result, 200)
+```
 
-## Use Cases
+### Step 2: Register Function
 
-Perfect for:
+Edit `backend/functions/main.py`:
 
-- SaaS applications
-- E-commerce platforms
-- Social networks
-- Enterprise applications
-- MVP development
-- Startup projects
+```python
+@functions_framework.http
+def myFunction(request: Request):
+    """My custom Cloud Function."""
+    return http_handlers.my_function(request)
+```
 
-## Contributing
+### Step 3: Test It
 
-This is a template repository. Fork it, customize it, and make it your own!
+```bash
+# Restart dev environment (Ctrl+C, then)
+./dev.sh
 
-## License
+# Call your function
+curl -X POST http://localhost:5001/<project-id>/us-central1/myFunction \
+  -H "Content-Type: application/json" \
+  -d '{"name": "World"}'
+```
 
-MIT - Use it however you want!
+**That's it!** Your function is ready. 🎉
+
+## 🚢 Deploy to Production
+
+When you're ready to go live:
+
+```bash
+# Build and deploy everything
+./deploy.sh
+```
+
+Your functions go live at:
+```
+https://us-central1-<your-project-id>.cloudfunctions.net/<functionName>
+```
+
+Your web app at:
+```
+https://<your-project-id>.web.app
+```
+
+## 🎓 Learning Path
+
+**New to the template?** Follow this path:
+
+1. **[Getting Started Guide](docs/setup/getting-started.md)** - Learn the basics
+2. **[Serverless Architecture](docs/architecture/serverless.md)** - Understand Cloud Functions
+3. **[Clean Architecture](docs/architecture/CLEAN_ARCHITECTURE.md)** - Master the design
+4. **[Deployment Guide](docs/deployment/DEPLOYMENT.md)** - Ship to production
+
+## 📚 Full Documentation
+
+### Setup & Development
+- [Getting Started](docs/setup/getting-started.md) - Complete setup guide
+- [Troubleshooting](docs/setup/troubleshooting.md) - Common issues & solutions
+
+### Architecture
+- [Serverless Architecture](docs/architecture/serverless.md) - Cloud Functions design
+- [Clean Architecture](docs/architecture/CLEAN_ARCHITECTURE.md) - Domain-driven design
+
+### Deployment
+- [Deployment Guide](docs/deployment/DEPLOYMENT.md) - Production deployment
+- [Contributing](docs/CONTRIBUTING.md) - Development guidelines
+
+## 💰 Cost Comparison
+
+Why serverless saves money:
+
+| Solution | Monthly Cost | Always On? | Auto-Scale? |
+|----------|-------------|------------|-------------|
+| **This Template (Cloud Functions)** | **$0-5** | No (scales to zero) | ✅ Yes |
+| Traditional VPS (AWS EC2) | $30-100 | Yes | Manual |
+| Platform (Heroku) | $7-25 | Yes | Limited |
+| Containers (Cloud Run) | $10-50 | Yes | ✅ Yes |
+
+**With Cloud Functions:**
+- First 2M invocations/month: **FREE**
+- Typical small app: **$0-5/month**
+- Medium traffic app: **$10-20/month**
+- Only pay for actual usage
+
+## 🎯 Perfect For
+
+This template is ideal for:
+
+- ✅ SaaS applications
+- ✅ Mobile app backends
+- ✅ API services
+- ✅ Prototypes & MVPs
+- ✅ Production applications
+- ✅ Learning serverless architecture
+- ✅ Startups (cost-conscious)
+
+## 🔥 What Makes This Different?
+
+| Feature | This Template | Others |
+|---------|---------------|--------|
+| **Serverless First** | ✅ Cloud Functions | Often Docker/VPS |
+| **Clean Architecture** | ✅ Full implementation | Rarely included |
+| **One-Command Setup** | ✅ `./setup.sh` | Manual setup |
+| **Production Ready** | ✅ Deploy with `./deploy.sh` | Configuration needed |
+| **Type Safety** | ✅ TypeScript + Python types | Often missing |
+| **Documentation** | ✅ Comprehensive | Minimal |
+| **Cost** | ✅ $0-5/month | $20-100/month |
+| **Mobile Ready** | ✅ React Native included | Web only |
+
+## 🛠️ Tech Stack
+
+**Backend:**
+- Firebase Cloud Functions (Python 3.11)
+- Firebase Firestore (NoSQL database)
+- Firebase Admin SDK
+- Dependency Injector (DI container)
+
+**Frontend:**
+- React 18 + TypeScript
+- Vite (build tool)
+- React Native (Expo)
+
+**Architecture:**
+- Clean Architecture (Uncle Bob)
+- SOLID principles
+- Repository pattern
+- Use case driven
+
+**Testing:**
+- pytest (backend)
+- Firebase Emulator Suite
+
+## 🤝 Contributing
+
+Contributions welcome! See [CONTRIBUTING.md](docs/CONTRIBUTING.md) for guidelines.
+
+## 📄 License
+
+MIT License - see [LICENSE](LICENSE) file for details.
+
+## 🙏 Credits
+
+Built with:
+- [Firebase](https://firebase.google.com/) - Backend infrastructure
+- [React](https://react.dev/) - Frontend framework
+- [Clean Architecture](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html) - Design principles
+
+## ⭐ Show Your Support
+
+If this template helps you build faster, give it a star! ⭐
 
 ---
 
-**Built with care by senior engineers, for engineers who care about quality.**
+<div align="center">
+
+**Ready to build your next big thing?**
+
+[Get Started](docs/setup/getting-started.md) • [View Docs](docs/) • [Report Bug](../../issues)
+
+Made with ❤️ for developers who ship fast
+
+</div>

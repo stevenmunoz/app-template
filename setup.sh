@@ -195,6 +195,31 @@ else
     echo "✅ API key found in backend/.env"
 fi
 
+# Install Firebase CLI if not present
+echo "🔥 Setting up Firebase Functions..."
+if ! command -v firebase &> /dev/null; then
+    echo "   Installing Firebase CLI..."
+    npm install -g firebase-tools
+    echo "✅ Firebase CLI installed"
+else
+    echo "✅ Firebase CLI already installed"
+fi
+
+# Create functions venv
+if [ ! -d "backend/functions/venv" ]; then
+    echo "   Creating functions virtual environment..."
+    cd backend/functions
+    $PYTHON_CMD -m venv venv
+    source venv/bin/activate
+    pip install --quiet --upgrade pip
+    pip install --quiet -r requirements.txt
+    deactivate
+    cd ../..
+    echo "✅ Functions dependencies installed"
+else
+    echo "   Functions venv already exists (skipping)"
+fi
+
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "✅ Setup complete!"
@@ -204,18 +229,12 @@ echo "  1. Run the development environment:"
 echo "     ./dev.sh"
 echo ""
 echo "  2. Access your app:"
-echo "     • Backend API:  http://localhost:8000"
-echo "     • API Docs:     http://localhost:8000/docs"
-echo "     • Web App:      http://localhost:3000"
+echo "     • Emulator UI:      http://localhost:4000"
+echo "     • Cloud Functions:  http://localhost:5001"
+echo "     • Web App:          http://localhost:3000"
 echo ""
 echo "Optional:"
-echo "  • Install Firebase CLI for emulator:"
-echo "    npm install -g firebase-tools"
-echo ""
 echo "  • Configure API key (if skipped):"
 echo "    Edit backend/.env and add OPENAI_API_KEY or ANTHROPIC_API_KEY"
-echo ""
-echo "  • Run validation:"
-echo "    python3 validate.py"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

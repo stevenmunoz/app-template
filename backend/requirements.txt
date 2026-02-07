@@ -30,7 +30,7 @@ mypy==1.7.1
 
 # Utilities
 python-slugify==8.0.1
-email-validator==2.1.0
+email-validator==2.3.0
 
 # AI/Agent Services (Optional - uncomment if needed)
 # openai>=1.100.0

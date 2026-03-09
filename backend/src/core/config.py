@@ -2,7 +2,7 @@
 
 from typing import List
 
-from pydantic import AnyHttpUrl, field_validator
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,15 +10,14 @@ class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
 
     # Application
-    PROJECT_NAME: str = "Enterprise App"
+    PROJECT_NAME: str = "Starter App"
     VERSION: str = "1.0.0"
     ENVIRONMENT: str = "development"
     DEBUG: bool = True
-    API_V1_PREFIX: str = "/api/v1"
 
     # Security
-    SECRET_KEY: str
-    JWT_SECRET: str
+    SECRET_KEY: str = "change-me-in-production"
+    JWT_SECRET: str = "change-me-in-production"
     JWT_ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 30
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
@@ -29,21 +28,14 @@ class Settings(BaseSettings):
     @field_validator("CORS_ORIGINS", mode="before")
     @classmethod
     def assemble_cors_origins(cls, v: str | List[str]) -> List[str]:
-        """Parse CORS origins from string or list.
-
-        Supports both formats:
-        - Comma-separated: "http://localhost:3000,http://localhost:19006"
-        - JSON array: '["http://localhost:3000","http://localhost:19006"]'
-        """
+        """Parse CORS origins from comma-separated string or list."""
         if isinstance(v, str):
-            # Try JSON parsing first for array format
             if v.startswith("["):
                 try:
                     import json
                     return json.loads(v)
                 except json.JSONDecodeError:
                     pass
-            # Fall back to comma-separated format
             return [i.strip() for i in v.split(",") if i.strip()]
         elif isinstance(v, list):
             return v
@@ -51,35 +43,10 @@ class Settings(BaseSettings):
 
     # Firebase
     FIREBASE_PROJECT_ID: str = "demo-project"
-    FIREBASE_CREDENTIALS_PATH: str = ""  # Path to service account JSON
+    FIREBASE_CREDENTIALS_PATH: str = ""
     USE_FIREBASE_EMULATOR: bool = True
     FIREBASE_EMULATOR_HOST: str = "localhost"
     FIREBASE_EMULATOR_PORT: int = 8080
-
-    # Redis
-    REDIS_URL: str = "redis://localhost:6379/0"
-
-    # Celery
-    CELERY_BROKER_URL: str = "redis://localhost:6379/1"
-    CELERY_RESULT_BACKEND: str = "redis://localhost:6379/2"
-
-    # Email
-    EMAIL_ENABLED: bool = False
-    SENDGRID_API_KEY: str = ""
-    FROM_EMAIL: str = "noreply@example.com"
-
-    # Monitoring
-    SENTRY_DSN: str = ""
-
-    # AI/Agent Services
-    OPENAI_API_KEY: str = ""
-    ANTHROPIC_API_KEY: str = ""
-    LLM_PROVIDER: str = "openai"  # openai, anthropic, or local
-    LLM_MODEL: str = "gpt-4-turbo-preview"
-    ENABLE_RAG: bool = False
-    VECTOR_STORE_TYPE: str = "inmemory"  # inmemory, chroma, pinecone
-    CHROMA_HOST: str = "localhost"
-    CHROMA_PORT: int = 8000
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -12,8 +12,9 @@ const FUNCTIONS_URL = import.meta.env.VITE_FUNCTIONS_URL
 export const API = {
   helloWorld: `${FUNCTIONS_URL}/helloWorld`,
   health: `${FUNCTIONS_URL}/health`,
-  createItem: `${FUNCTIONS_URL}/createItem`,
-  getItems: `${FUNCTIONS_URL}/getItems`,
+  createUser: `${FUNCTIONS_URL}/createUser`,
+  listUsers: `${FUNCTIONS_URL}/listUsers`,
+  getUser: `${FUNCTIONS_URL}/getUser`,
   // Add your functions here
 };
 ```

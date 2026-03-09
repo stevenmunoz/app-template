@@ -205,25 +205,23 @@ class UserRepository(IUserRepository):
         )
 
 # backend/src/infrastructure/container.py
-from dependency_injector import containers, providers
+class Container:
+    """Simple dependency injection container."""
 
-class Container(containers.DeclarativeContainer):
-    """Dependency injection container."""
+    @property
+    def db(self):
+        if self._db is None:
+            self._db = get_firestore()
+        return self._db
 
-    # Firestore client
-    db = providers.Singleton(get_firestore)
+    @property
+    def user_repository(self) -> UserRepository:
+        if self._user_repository is None:
+            self._user_repository = UserRepository(db=self.db)
+        return self._user_repository
 
-    # Repositories
-    user_repository = providers.Factory(
-        UserRepository,
-        db=db
-    )
-
-    # Use Cases
-    create_user_use_case = providers.Factory(
-        CreateUserUseCase,
-        user_repository=user_repository
-    )
+    def create_user_use_case(self) -> CreateUserUseCase:
+        return CreateUserUseCase(user_repository=self.user_repository)
 ```
 
 ## Presentation Layer
@@ -443,4 +441,4 @@ backend/
 
 - [Clean Architecture Book](https://www.amazon.com/Clean-Architecture-Craftsmans-Software-Structure/dp/0134494164)
 - [Uncle Bob's Blog](https://blog.cleancoder.com/uncle-bob/2012/08/13/the-clean-architecture.html)
-- [Dependency Injection in Python](https://python-dependency-injector.ets-labs.org/)
+- [Dependency Injection Patterns in Python](https://martinfowler.com/articles/injection.html)

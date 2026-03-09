@@ -1,4 +1,5 @@
-"""HTTP-triggered Cloud Functions - Simplified version."""
+"""HTTP-triggered Cloud Functions handlers."""
+
 import sys
 import os
 from typing import Any, Dict, Tuple
@@ -11,36 +12,37 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../'))
 from src.infrastructure.container import Container
 from src.core.exceptions import AppException
 from src.core.logging import setup_logging
+from src.application.dtos import UserCreateDTO
 
 # Global container (initialized once, reused across invocations)
 _container = None
 
 
 def get_container() -> Container:
-    """Get or create container (lazy initialization)."""
+    """Get or create container (lazy initialization).
+
+    The container is created once on the first invocation and reused
+    across subsequent invocations in the same process. This reduces
+    cold start time for Cloud Functions.
+    """
     global _container
     if _container is None:
-        # Setup logging
         setup_logging()
-
-        # Create and wire container
         _container = Container()
-        _container.wire(modules=_container.wiring_config.modules)
-
     return _container
 
 
 def json_response(data: Any, status_code: int = 200) -> Tuple[Dict[str, Any], int]:
-    """Create JSON response."""
+    """Create JSON response tuple."""
     return data, status_code
 
 
 # ============================================================================
-# EXAMPLE ENDPOINTS - Replace with your own business logic
+# EXAMPLE ENDPOINTS — Demonstrate full Clean Architecture path
 # ============================================================================
 
 def hello_world(request: Request) -> Tuple[Dict[str, Any], int]:
-    """Simple hello world endpoint."""
+    """Simple hello world endpoint (no container needed)."""
     name = request.args.get('name', 'World')
     return json_response({
         "message": f"Hello, {name}!",
@@ -48,37 +50,62 @@ def hello_world(request: Request) -> Tuple[Dict[str, Any], int]:
     }, 200)
 
 
-def create_item(request: Request) -> Tuple[Dict[str, Any], int]:
-    """Example: Create an item."""
+def health(request: Request) -> Tuple[Dict[str, Any], int]:
+    """Health check endpoint."""
+    return json_response({"status": "healthy"}, 200)
+
+
+def create_user(request: Request) -> Tuple[Dict[str, Any], int]:
+    """Create a new user.
+
+    Demonstrates full Clean Architecture flow:
+    Handler → Use Case → Domain Entity → Repository → Firestore
+    """
     try:
         data = request.get_json()
+        dto = UserCreateDTO(**data)
 
-        # Add your business logic here
-        # container = get_container()
-        # use_case = container.your_use_case()
-        # result = use_case.execute(data)
+        container = get_container()
+        use_case = container.create_user_use_case()
+        result = use_case.execute(dto)
 
-        return json_response({
-            "message": "Item created",
-            "data": data
-        }, 201)
+        return json_response(result.to_dict(), 201)
+    except AppException as e:
+        return json_response({"error": str(e)}, e.status_code)
     except Exception as e:
-        return json_response({"error": str(e)}, 500)
+        return json_response({"error": "Validation failed", "details": str(e)}, 400)
 
 
-def get_items(request: Request) -> Tuple[Dict[str, Any], int]:
-    """Example: Get items list."""
+def get_user(request: Request) -> Tuple[Dict[str, Any], int]:
+    """Get a user by ID."""
     try:
-        # Add your business logic here
-        # container = get_container()
-        # use_case = container.list_items_use_case()
-        # items = use_case.execute()
+        user_id = request.args.get('id')
+        if not user_id:
+            return json_response({"error": "Missing 'id' query parameter"}, 400)
 
-        return json_response({
-            "items": [
-                {"id": "1", "name": "Example Item 1"},
-                {"id": "2", "name": "Example Item 2"}
-            ]
-        }, 200)
+        container = get_container()
+        use_case = container.get_user_use_case()
+        result = use_case.execute(user_id)
+
+        return json_response(result.to_dict(), 200)
+    except AppException as e:
+        return json_response({"error": str(e)}, e.status_code)
     except Exception as e:
-        return json_response({"error": str(e)}, 500)
+        return json_response({"error": "Internal server error"}, 500)
+
+
+def list_users(request: Request) -> Tuple[Dict[str, Any], int]:
+    """List all users with pagination."""
+    try:
+        skip = int(request.args.get('skip', 0))
+        limit = int(request.args.get('limit', 10))
+
+        container = get_container()
+        use_case = container.list_users_use_case()
+        result = use_case.execute(skip=skip, limit=limit)
+
+        return json_response(result.to_dict(), 200)
+    except AppException as e:
+        return json_response({"error": str(e)}, e.status_code)
+    except Exception as e:
+        return json_response({"error": "Internal server error"}, 500)

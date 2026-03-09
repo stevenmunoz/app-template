@@ -1,14 +1,10 @@
-"""Dependency injection container."""
+"""Simple dependency injection container.
 
-from dependency_injector import containers, providers
-from google.cloud.firestore_v1 import AsyncClient
+Uses lazy-initialized properties instead of an external DI library.
+Singletons (db, repositories, services) are cached on first access.
+Use cases return new instances each call (factory pattern).
+"""
 
-from src.application.agents.use_cases import (
-    ChatUseCase,
-    CreateConversationUseCase,
-    GetConversationUseCase,
-    ListConversationsUseCase,
-)
 from src.application.use_cases.auth_use_cases import LoginUseCase, RefreshTokenUseCase
 from src.application.use_cases.user_use_cases import (
     CreateUserUseCase,
@@ -17,136 +13,72 @@ from src.application.use_cases.user_use_cases import (
     ListUsersUseCase,
     UpdateUserUseCase,
 )
-from src.core.config import settings
-from src.domain.agents.services import AgentOrchestrator
 from src.domain.services import AuthenticationService
-from src.infrastructure.agents.llm_providers import AnthropicProvider, OpenAIProvider
-from src.infrastructure.agents.repositories import (
-    AgentExecutionRepository,
-    ConversationRepository,
-    MessageRepository,
-)
 from src.infrastructure.database import get_firestore
 from src.infrastructure.repositories import UserRepository
 
 
-class Container(containers.DeclarativeContainer):
-    """Application dependency injection container."""
+class Container:
+    """Application dependency injection container.
 
-    # Configuration
-    wiring_config = containers.WiringConfiguration(
-        modules=[
-            "src.presentation.api.v1.endpoints.users",
-            "src.presentation.api.v1.endpoints.auth",
-            "src.presentation.api.v1.endpoints.agents.chat",
-        ]
-    )
+    Provides lazy-initialized instances of repositories, services,
+    and use cases. The Firestore client is created once and shared.
 
-    # Firestore client (singleton)
-    db = providers.Singleton(get_firestore)
+    Usage:
+        container = Container()
+        use_case = container.create_user_use_case()
+        result = await use_case.execute(dto)
+    """
 
-    # Repositories - User
-    user_repository = providers.Factory(
-        UserRepository,
-        db=db,
-    )
+    def __init__(self) -> None:
+        self._db = None
+        self._user_repository: UserRepository | None = None
+        self._auth_service: AuthenticationService | None = None
 
-    # Repositories - Agents
-    conversation_repository = providers.Factory(
-        ConversationRepository,
-        db=db,
-    )
+    # ---- Singletons (cached) ------------------------------------------------
 
-    message_repository = providers.Factory(
-        MessageRepository,
-        db=db,
-    )
+    @property
+    def db(self):
+        """Firestore client (singleton)."""
+        if self._db is None:
+            self._db = get_firestore()
+        return self._db
 
-    execution_repository = providers.Factory(
-        AgentExecutionRepository,
-        db=db,
-    )
+    @property
+    def user_repository(self) -> UserRepository:
+        """User repository (singleton)."""
+        if self._user_repository is None:
+            self._user_repository = UserRepository(db=self.db)
+        return self._user_repository
 
-    # Domain Services
-    auth_service = providers.Factory(
-        AuthenticationService,
-        user_repository=user_repository,
-    )
+    @property
+    def auth_service(self) -> AuthenticationService:
+        """Authentication service (singleton)."""
+        if self._auth_service is None:
+            self._auth_service = AuthenticationService(
+                user_repository=self.user_repository
+            )
+        return self._auth_service
 
-    # LLM Provider (factory that returns the configured provider)
-    llm_provider = providers.Singleton(
-        lambda: (
-            OpenAIProvider(api_key=settings.OPENAI_API_KEY)
-            if settings.LLM_PROVIDER == "openai"
-            else AnthropicProvider(api_key=settings.ANTHROPIC_API_KEY)
-        )
-    )
+    # ---- Use Case Factories (new instance per call) --------------------------
 
-    # Agent Orchestrator
-    agent_orchestrator = providers.Factory(
-        AgentOrchestrator,
-        llm_provider=llm_provider,
-        vector_store=None,  # Optional: can be configured later
-        tool_executor=None,  # Optional: can be configured later
-    )
+    def create_user_use_case(self) -> CreateUserUseCase:
+        return CreateUserUseCase(user_repository=self.user_repository)
 
-    # Use Cases - User
-    create_user_use_case = providers.Factory(
-        CreateUserUseCase,
-        user_repository=user_repository,
-    )
+    def get_user_use_case(self) -> GetUserUseCase:
+        return GetUserUseCase(user_repository=self.user_repository)
 
-    get_user_use_case = providers.Factory(
-        GetUserUseCase,
-        user_repository=user_repository,
-    )
+    def update_user_use_case(self) -> UpdateUserUseCase:
+        return UpdateUserUseCase(user_repository=self.user_repository)
 
-    update_user_use_case = providers.Factory(
-        UpdateUserUseCase,
-        user_repository=user_repository,
-    )
+    def list_users_use_case(self) -> ListUsersUseCase:
+        return ListUsersUseCase(user_repository=self.user_repository)
 
-    list_users_use_case = providers.Factory(
-        ListUsersUseCase,
-        user_repository=user_repository,
-    )
+    def delete_user_use_case(self) -> DeleteUserUseCase:
+        return DeleteUserUseCase(user_repository=self.user_repository)
 
-    delete_user_use_case = providers.Factory(
-        DeleteUserUseCase,
-        user_repository=user_repository,
-    )
+    def login_use_case(self) -> LoginUseCase:
+        return LoginUseCase(auth_service=self.auth_service)
 
-    # Use Cases - Auth
-    login_use_case = providers.Factory(
-        LoginUseCase,
-        auth_service=auth_service,
-    )
-
-    refresh_token_use_case = providers.Factory(
-        RefreshTokenUseCase,
-    )
-
-    # Use Cases - Agents
-    create_conversation_use_case = providers.Factory(
-        CreateConversationUseCase,
-        conversation_repository=conversation_repository,
-    )
-
-    get_conversation_use_case = providers.Factory(
-        GetConversationUseCase,
-        conversation_repository=conversation_repository,
-        message_repository=message_repository,
-    )
-
-    list_conversations_use_case = providers.Factory(
-        ListConversationsUseCase,
-        conversation_repository=conversation_repository,
-    )
-
-    chat_use_case = providers.Factory(
-        ChatUseCase,
-        conversation_repository=conversation_repository,
-        message_repository=message_repository,
-        execution_repository=execution_repository,
-        agent_orchestrator=agent_orchestrator,
-    )
+    def refresh_token_use_case(self) -> RefreshTokenUseCase:
+        return RefreshTokenUseCase()

@@ -39,10 +39,10 @@ curl http://localhost:5001/<project-id>/us-central1/health
 # Hello World
 curl "http://localhost:5001/<project-id>/us-central1/helloWorld?name=Alice"
 
-# Create Item
-curl -X POST http://localhost:5001/<project-id>/us-central1/createItem \
+# Create User
+curl -X POST http://localhost:5001/<project-id>/us-central1/createUser \
   -H "Content-Type: application/json" \
-  -d '{"name": "Test Item", "description": "A test"}'
+  -d '{"email": "test@example.com", "password": "secure123", "full_name": "Test User"}'
 ```
 
 ### 4. Deploy to production

@@ -1,7 +1,8 @@
-"""Cloud Functions entry points - Simplified template.
+"""Firebase Cloud Functions entry points.
 
-This is a bare minimum serverless template. Add your own functions here.
-Each function is decorated with @functions_framework.http for HTTP triggers.
+Each function is registered with @functions_framework.http and delegates
+to handlers in handlers/http_handlers.py. This keeps entry points thin
+and business logic in the Clean Architecture layers.
 """
 
 import functions_framework
@@ -11,52 +12,34 @@ from handlers import http_handlers
 
 
 # ============================================================================
-# EXAMPLE FUNCTIONS - Replace with your own
+# CLOUD FUNCTIONS — Register your functions here
 # ============================================================================
 
 @functions_framework.http
 def helloWorld(request: Request):
-    """
-    Simple hello world endpoint.
-
-    Method: GET
-    Query: ?name=YourName
-
-    Example: /helloWorld?name=Alice
-    """
+    """Simple greeting endpoint."""
     return http_handlers.hello_world(request)
 
 
 @functions_framework.http
-def createItem(request: Request):
-    """
-    Example: Create an item.
-
-    Method: POST
-    Body: {"name": "Item name", "description": "..."}
-    """
-    return http_handlers.create_item(request)
-
-
-@functions_framework.http
-def getItems(request: Request):
-    """
-    Example: Get items list.
-
-    Method: GET
-    """
-    return http_handlers.get_items(request)
-
-
-@functions_framework.http
 def health(request: Request):
-    """
-    Health check endpoint.
+    """Health check endpoint."""
+    return http_handlers.health(request)
 
-    Method: GET
-    """
-    return {
-        "status": "healthy",
-        "service": "scalable-app-template",
-        "version": "1.0.0"
-    }, 200
+
+@functions_framework.http
+def createUser(request: Request):
+    """Create a new user (demonstrates full Clean Architecture flow)."""
+    return http_handlers.create_user(request)
+
+
+@functions_framework.http
+def getUser(request: Request):
+    """Get a user by ID."""
+    return http_handlers.get_user(request)
+
+
+@functions_framework.http
+def listUsers(request: Request):
+    """List users with pagination."""
+    return http_handlers.list_users(request)

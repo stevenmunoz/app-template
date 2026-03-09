@@ -22,7 +22,7 @@ export const useLogin = () => {
     },
     onSuccess: (user) => {
       setUser(user);
-      navigate('/dashboard');
+      navigate('/');
     },
   });
 };

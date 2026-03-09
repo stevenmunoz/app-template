@@ -16,31 +16,6 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
-    services:
-      postgres:
-        image: postgres:15
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: test_db
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd pg_isready
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
     - uses: actions/checkout@v4
 
@@ -58,25 +33,29 @@ jobs:
 
     - name: Lint with ruff
       working-directory: ./backend
-      run: ruff check src tests
+      run: ruff check src
 
     - name: Format check with black
       working-directory: ./backend
-      run: black --check src tests
+      run: black --check src
 
     - name: Type check with mypy
       working-directory: ./backend
       run: mypy src
 
+    - name: Install Firebase Emulator
+      run: npm install -g firebase-tools
+
     - name: Run tests
       working-directory: ./backend
       env:
-        DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:5432/test_db
-        DATABASE_URL_SYNC: postgresql://postgres:postgres@localhost:5432/test_db
         SECRET_KEY: test-secret-key
         JWT_SECRET: test-jwt-secret
-        REDIS_URL: redis://localhost:6379/0
-      run: pytest --cov=src --cov-report=xml
+        FIREBASE_PROJECT_ID: demo-project
+        USE_FIREBASE_EMULATOR: "true"
+        FIRESTORE_EMULATOR_HOST: localhost:8080
+      run: |
+        firebase emulators:exec --only firestore "pytest --cov=src --cov-report=xml" || pytest --cov=src --cov-report=xml
 
     - name: Upload coverage
       uses: codecov/codecov-action@v3

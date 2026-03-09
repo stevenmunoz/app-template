@@ -16,7 +16,7 @@ This template uses **Firebase Cloud Functions** for a pure serverless backend ar
 │                  (Serverless - Python)                       │
 │                                                              │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ helloWorld   │  │ createItem   │  │ getItems     │      │
+│  │ helloWorld   │  │ createUser   │  │ listUsers    │      │
 │  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘      │
 │         └──────────────────┴──────────────────┘              │
 │                            │                                 │
@@ -91,16 +91,17 @@ def hello_world(request: Request) -> Tuple[Dict[str, Any], int]:
 ### With Clean Architecture
 
 ```python
-def create_item(request: Request) -> Tuple[Dict[str, Any], int]:
+def create_user(request: Request) -> Tuple[Dict[str, Any], int]:
     """Use Clean Architecture layers."""
     data = request.get_json()
+    dto = UserCreateDTO(**data)
 
     # Lazy-load container (cached across invocations)
     container = get_container()
 
     # Execute use case
-    use_case = container.create_item_use_case()
-    result = use_case.execute(data)
+    use_case = container.create_user_use_case()
+    result = use_case.execute(dto)
 
     return result.to_dict(), 201
 ```

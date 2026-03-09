@@ -149,50 +149,14 @@ mkdir -p logs
 echo "✅ Created logs directory"
 echo ""
 
-# Check for API keys
-echo "🔑 Checking API configuration..."
-if ! grep -q "OPENAI_API_KEY=sk-" backend/.env 2>/dev/null && \
-   ! grep -q "ANTHROPIC_API_KEY=sk-ant-" backend/.env 2>/dev/null; then
-    echo "⚠️  No API key found in backend/.env"
-    echo ""
-    echo "   The template is ready to run, but you'll need an API key for AI features."
-    echo ""
-    echo "   Choose your LLM provider:"
-    echo "   1) OpenAI (GPT-4, GPT-3.5)"
-    echo "   2) Anthropic (Claude)"
-    echo "   3) Skip for now (add later)"
-    echo ""
-    read -p "   Enter choice (1-3): " choice
-
-    case $choice in
-        1)
-            read -p "   Enter your OpenAI API key: " api_key
-            if [[ "$OSTYPE" == "darwin"* ]]; then
-                sed -i '' "s|OPENAI_API_KEY=.*|OPENAI_API_KEY=$api_key|" backend/.env
-                sed -i '' "s|LLM_PROVIDER=.*|LLM_PROVIDER=openai|" backend/.env
-            else
-                sed -i "s|OPENAI_API_KEY=.*|OPENAI_API_KEY=$api_key|" backend/.env
-                sed -i "s|LLM_PROVIDER=.*|LLM_PROVIDER=openai|" backend/.env
-            fi
-            echo "   ✅ OpenAI API key configured"
-            ;;
-        2)
-            read -p "   Enter your Anthropic API key: " api_key
-            if [[ "$OSTYPE" == "darwin"* ]]; then
-                sed -i '' "s|ANTHROPIC_API_KEY=.*|ANTHROPIC_API_KEY=$api_key|" backend/.env
-                sed -i '' "s|LLM_PROVIDER=.*|LLM_PROVIDER=anthropic|" backend/.env
-            else
-                sed -i "s|ANTHROPIC_API_KEY=.*|ANTHROPIC_API_KEY=$api_key|" backend/.env
-                sed -i "s|LLM_PROVIDER=.*|LLM_PROVIDER=anthropic|" backend/.env
-            fi
-            echo "   ✅ Anthropic API key configured"
-            ;;
-        *)
-            echo "   ⏭️  Skipped - You can add your API key later in backend/.env"
-            ;;
-    esac
+# Verify environment file
+echo "🔑 Checking configuration..."
+if [ -f "backend/.env" ]; then
+    echo "✅ Environment file found"
 else
-    echo "✅ API key found in backend/.env"
+    echo "⚠️  No backend/.env found — copying from .env.example"
+    cp backend/.env.example backend/.env
+    echo "✅ Created backend/.env from template"
 fi
 
 # Install Firebase CLI if not present
@@ -234,7 +198,6 @@ echo "     • Cloud Functions:  http://localhost:5001"
 echo "     • Web App:          http://localhost:3000"
 echo ""
 echo "Optional:"
-echo "  • Configure API key (if skipped):"
-echo "    Edit backend/.env and add OPENAI_API_KEY or ANTHROPIC_API_KEY"
+echo "  • Edit backend/.env to customize configuration"
 echo ""
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"

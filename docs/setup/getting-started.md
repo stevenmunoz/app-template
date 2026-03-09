@@ -62,13 +62,13 @@ curl http://localhost:5001/<project-id>/us-central1/health
 # Hello World
 curl "http://localhost:5001/<project-id>/us-central1/helloWorld?name=World"
 
-# Create Item (POST)
-curl -X POST http://localhost:5001/<project-id>/us-central1/createItem \
+# Create User (POST)
+curl -X POST http://localhost:5001/<project-id>/us-central1/createUser \
   -H "Content-Type: application/json" \
-  -d '{"name": "Test", "description": "Testing"}'
+  -d '{"email": "test@example.com", "password": "secure123", "full_name": "Test User"}'
 
-# Get Items
-curl http://localhost:5001/<project-id>/us-central1/getItems
+# List Users
+curl http://localhost:5001/<project-id>/us-central1/listUsers
 ```
 
 ## Add Your Own Function

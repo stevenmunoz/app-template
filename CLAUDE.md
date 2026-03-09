@@ -1,36 +1,21 @@
 # Instructions for Claude (AI Assistant)
 
-> **Read this file first when helping with this project**
+> **Read this file first when helping with this project.**
 
 ## Project Context
 
-**Read the full project context:**
-@AGENTS.md
+**Full project context:** See `AGENTS.md` for architecture, structure, and conventions.
 
-This file contains all project details, architecture, conventions, and file structure.
-
-## Your Role
-
-You are helping develop a **production-ready serverless full-stack template** built with:
+This is a **production-ready serverless full-stack starter template** built with:
 - Firebase Cloud Functions (Python serverless backend)
 - React + TypeScript (web frontend)
 - Clean Architecture principles
 - Firebase Firestore database
+- Simple dependency injection (no external DI library)
 
 ## Critical Rules
 
-### 🚫 DO NOT Touch These Files
-
-**Legacy FastAPI files (marked for deletion):**
-- `backend/src/main.py`
-- `backend/src/presentation/api/`
-- `backend/src/presentation/middleware.py`
-- `backend/src/presentation/exception_handlers.py`
-- `backend/src/presentation/dependencies.py`
-
-These are documented for reference only. Use `./cleanup.sh` to remove them.
-
-### ✅ Always Follow These Patterns
+### Always Follow These Patterns
 
 #### 1. Cloud Functions Pattern
 
@@ -45,7 +30,6 @@ def myFunction(request: Request):
 **Create handler in `backend/functions/handlers/http_handlers.py`:**
 ```python
 def my_function(request: Request) -> Tuple[Dict[str, Any], int]:
-    """Detailed description."""
     try:
         data = request.get_json()
         dto = MyDTO(**data)
@@ -63,36 +47,36 @@ def my_function(request: Request) -> Tuple[Dict[str, Any], int]:
 
 #### 2. Clean Architecture Layers
 
-**Respect dependency flow:**
+**Dependency flow (inward only):**
 ```
 Functions → Use Cases → Domain Entities ← Repository Implementations
 ```
 
-**Domain Layer** (`backend/src/domain/`):
-- Pure business logic, NO external dependencies
-- Entities, repository interfaces, domain services
-- Framework-independent
+- **Domain** (`backend/src/domain/`) — Pure business logic, NO external dependencies
+- **Application** (`backend/src/application/`) — Use cases, DTOs (Pydantic models)
+- **Infrastructure** (`backend/src/infrastructure/`) — Firestore repos, DI container
+- **Presentation** (`backend/functions/`) — Cloud Functions entry points, handlers
 
-**Application Layer** (`backend/src/application/`):
-- Use cases orchestrate business workflows
-- DTOs for input/output (Pydantic models)
-- NO infrastructure details
+#### 3. Simple Dependency Injection
 
-**Infrastructure Layer** (`backend/src/infrastructure/`):
-- Implements domain interfaces
-- Firestore repository implementations
-- Dependency injection container
+The container uses plain Python — no external library:
 
-**Presentation Layer** (`backend/functions/`):
-- Cloud Functions entry points
-- HTTP handlers
-- Request/response formatting
-
-#### 3. Container Initialization (Performance Critical)
-
-**ALWAYS use global variable pattern:**
 ```python
-# Global - reused across function invocations
+# backend/src/infrastructure/container.py
+class Container:
+    @property
+    def user_repository(self) -> UserRepository:
+        if self._user_repository is None:
+            self._user_repository = UserRepository(db=self.db)
+        return self._user_repository
+
+    def create_user_use_case(self) -> CreateUserUseCase:
+        return CreateUserUseCase(user_repository=self.user_repository)
+```
+
+**Container initialization (performance critical):**
+```python
+# Global — reused across Cloud Function invocations
 _container = None
 
 def get_container() -> Container:
@@ -100,15 +84,11 @@ def get_container() -> Container:
     if _container is None:
         setup_logging()
         _container = Container()
-        _container.wire(modules=_container.wiring_config.modules)
     return _container
 ```
 
-This reduces cold starts by reusing the container across invocations.
-
 #### 4. Error Handling
 
-**Always handle errors properly:**
 ```python
 try:
     # Business logic
@@ -124,158 +104,64 @@ except Exception as e:
 
 #### 5. Type Safety
 
-**Python - Always use type hints:**
-```python
-def my_function(request: Request) -> Tuple[Dict[str, Any], int]:
-    data: Dict[str, Any] = request.get_json()
-    result: MyDTO = use_case.execute(data)
-    return json_response(result.to_dict(), 200)
-```
+**Python:** Always use type hints.
+**TypeScript:** Strict mode, no `any`.
 
-**TypeScript - Strict mode:**
-```typescript
-const myFunction = async (data: MyRequest): Promise<MyResponse> => {
-    const response = await fetch(url, { method: 'POST', body: JSON.stringify(data) });
-    return response.json();
-};
-```
+## When Adding New Endpoints
 
-## Code Generation Guidelines
+1. Create handler in `backend/functions/handlers/http_handlers.py`
+2. Register in `backend/functions/main.py`
+3. Create use case in `backend/src/application/use_cases/`
+4. Create DTOs in `backend/src/application/dtos.py`
+5. Add factory method in `backend/src/infrastructure/container.py`
 
-### When Adding New Endpoints
+## When Modifying Frontend
 
-1. **Create handler** in `backend/functions/handlers/http_handlers.py`
-2. **Register** in `backend/functions/main.py`
-3. **Create use case** in `backend/src/application/use_cases/`
-4. **Create DTOs** in `backend/src/application/dtos.py`
-5. **Wire in container** in `backend/src/infrastructure/container.py`
-
-### When Modifying Frontend
-
-**Always update config for Cloud Functions:**
 ```typescript
 // web/src/core/config.ts
 export const config = {
   apiUrl: import.meta.env.VITE_FUNCTIONS_URL || 'http://localhost:5001',
-  appName: import.meta.env.VITE_APP_NAME || 'Enterprise App',
+  appName: import.meta.env.VITE_APP_NAME || 'Starter App',
 } as const;
 ```
 
-**Call functions correctly:**
-```typescript
-const functionsUrl = `${config.apiUrl}/<project-id>/us-central1`;
-const response = await fetch(`${functionsUrl}/functionName`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(data)
-});
-```
+## Running the Project
 
-## Testing Requirements
-
-### Backend Tests
-
-**Use pytest with proper structure:**
-```python
-# tests/unit/test_use_case.py
-@pytest.mark.asyncio
-async def test_my_use_case():
-    # Mock repository
-    mock_repo = Mock(spec=IRepository)
-
-    # Test use case
-    use_case = MyUseCase(mock_repo)
-    result = await use_case.execute(dto)
-
-    assert result.field == expected_value
-    mock_repo.method.assert_called_once()
-```
-
-### Integration Tests
-
-**Use Firebase Emulator:**
-```python
-@pytest.fixture
-def firestore_client():
-    # Returns emulator client
-    pass
-
-async def test_repository(firestore_client):
-    repo = MyRepository(firestore_client)
-    result = await repo.create(entity)
-    assert result.id == entity.id
-```
-
-## Documentation Requirements
-
-When adding features, update:
-- Relevant docstrings
-- `AGENTS.md` if architecture changes
-- `docs/` if user-facing changes
-- `README.md` if major feature
-
-**Format docstrings:**
-```python
-def my_function(param: str) -> Result:
-    """Brief one-line description.
-
-    Detailed explanation if needed.
-
-    Args:
-        param: Description of parameter
-
-    Returns:
-        Description of return value
-
-    Raises:
-        AppException: When something specific happens
-    """
-```
-
-## Debugging Tips
-
-### Check Logs
+### Without Conductor (standard)
 ```bash
-# Firebase emulator logs
-tail -f logs/firebase.log
-
-# Production logs
-firebase functions:log
+./setup.sh    # One-time: installs deps, creates venvs, generates .env
+./dev.sh      # Starts Firebase emulators + web dev server
+# Ctrl+C to stop all services
 ```
 
-### Verify Container
-```python
-container = get_container()
-print(f"Container initialized: {container is not None}")
-```
+### With Conductor
+Conductor uses `conductor.json` to run `scripts/conductor-setup.sh` and `scripts/conductor-run.sh` automatically. Same services, managed by Conductor's workspace lifecycle.
 
-### Test Functions Locally
+### Service URLs (once running)
+| Service | URL |
+|---------|-----|
+| Web App | http://localhost:3000 |
+| Emulator UI | http://localhost:4000 |
+| Cloud Functions | http://localhost:5001/demo-project/us-central1/ |
+| Firestore | http://localhost:8080 |
+
+## Testing
+
 ```bash
-# Start emulator
-./dev.sh
+# Backend
+cd backend && python -m pytest tests/ -v
 
-# Test endpoint
-curl http://localhost:5001/<project-id>/us-central1/functionName
+# Frontend
+cd web && npm test
 ```
 
-## Common Pitfalls to Avoid
+## Claude Code Tooling
 
-❌ **Don't** use FastAPI patterns (old architecture)
-❌ **Don't** modify legacy files in `backend/src/presentation/api/`
-❌ **Don't** create new venv without Python 3.11
-❌ **Don't** use `localhost:8000` (old FastAPI URL)
-❌ **Don't** skip DTOs for validation
-❌ **Don't** put business logic in handlers
-❌ **Don't** forget error handling
-❌ **Don't** use `any` type in TypeScript
+This project includes `.claude/` configuration:
 
-✅ **Do** follow Clean Architecture
-✅ **Do** use Cloud Functions patterns
-✅ **Do** use `localhost:5001` for functions
-✅ **Do** validate with Pydantic DTOs
-✅ **Do** put business logic in use cases
-✅ **Do** handle errors properly
-✅ **Do** use strict types
+- **Commands** (`/create-branch`, `/create-pr`, `/dev-start`, `/watch-ci`, `/resolve-merge-conflicts`, `/cleanup-merged-branches`, `/fix-pr-comments`)
+- **Skills** (pre-flight, deploy-function, debug-cloud-function, test-suite, feature-completion-check, skill-creator)
+- **Agents** (backend-debugger, code-quality-guardian, test-coverage-specialist)
 
 ## Quick Reference
 
@@ -289,11 +175,10 @@ curl http://localhost:5001/<project-id>/us-central1/functionName
 ./setup.sh              # Setup project
 ./dev.sh                # Start development
 ./deploy.sh             # Deploy to production
-./cleanup.sh            # Remove legacy files
 pytest backend/tests/   # Run tests
 ```
 
-### File Paths
+### Key Paths
 - Functions: `backend/functions/main.py`
 - Handlers: `backend/functions/handlers/http_handlers.py`
 - Use Cases: `backend/src/application/use_cases/`
@@ -301,24 +186,13 @@ pytest backend/tests/   # Run tests
 - Repositories: `backend/src/infrastructure/repositories.py`
 - Container: `backend/src/infrastructure/container.py`
 
-## When in Doubt
+## Common Pitfalls
 
-1. **Check @AGENTS.md** for project context
-2. **Read relevant docs** in `docs/`
-3. **Follow existing patterns** in the codebase
-4. **Ask for clarification** rather than guessing
-5. **Preserve Clean Architecture** above all else
-
-## Your Goals
-
-- ✅ Write clean, maintainable code
-- ✅ Follow Clean Architecture strictly
-- ✅ Use serverless patterns correctly
-- ✅ Maintain type safety
-- ✅ Handle errors properly
-- ✅ Document when needed
-- ✅ Test your changes
-
----
-
-**Remember:** This is a **template project**. Code you write will be used by many developers. Make it exemplary. 🎯
+- Don't put business logic in handlers — use cases only
+- Don't skip DTOs for validation
+- Don't use `any` type in TypeScript
+- Don't forget error handling in handlers
+- Don't create new venv without Python 3.11+
+- Do follow Clean Architecture layer boundaries
+- Do use `get_container()` global pattern for cold start optimization
+- Do validate with Pydantic DTOs

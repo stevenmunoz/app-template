@@ -1,10 +1,11 @@
+---
+name: feature-completion-check
+description: "Verify a feature is implemented end-to-end across all Clean Architecture layers. Use before marking a feature as done, creating a PR for a new feature, or when the user asks 'is this feature complete', 'check feature', 'verify implementation', or 'did I miss anything'."
+---
+
 # Feature Completion Check
 
 Verify a feature is implemented end-to-end across all layers.
-
-## When to Use
-
-Before marking a feature as done or creating a PR for a new feature.
 
 ## Workflow
 
@@ -47,6 +48,11 @@ cd web && npm run build
 # Run tests
 cd backend && python -m pytest tests/ -x
 ```
+
+**Also verify these critical paths:**
+- **Empty state**: What happens when no data exists? Does the frontend handle empty responses?
+- **Error state**: What happens when the backend returns an error? Does the frontend show an error message?
+- **Validation**: What happens with invalid input? Do DTOs reject bad data with clear errors?
 
 ### Step 4: Report
 

@@ -1,6 +1,21 @@
+---
+name: test-suite
+description: "Run and manage tests across the project. Use when the user asks to 'run tests', 'check tests', 'write tests', 'test coverage', 'add tests', or needs to verify code with tests. Covers backend (pytest) and frontend (npm test) test suites."
+---
+
 # Test Suite
 
 Run and manage tests across the project.
+
+## Test Pyramid Targets
+
+| Level | Target | Tool |
+|-------|--------|------|
+| Unit tests | 90%+ coverage for use cases | pytest |
+| Integration tests | Key repository operations | pytest + Firestore emulator |
+| Frontend tests | Component rendering + interactions | npm test (React Testing Library) |
+
+Overall target: **70%+ coverage**, with **90%+ for use cases**.
 
 ## Quick Reference
 

@@ -1,10 +1,11 @@
+---
+name: pre-flight
+description: "Run all quality checks before creating a PR or deploying. Use when the user says 'pre-flight', 'run checks', 'quality gate', 'check before PR', 'lint and test', or before any deployment. Called automatically by the create-pr skill."
+---
+
 # Pre-Flight Quality Gate
 
 Run all quality checks before creating a PR or deploying.
-
-## When to Use
-
-Before any PR creation or deployment. This skill is called automatically by the `create-pr` command.
 
 ## Checks
 

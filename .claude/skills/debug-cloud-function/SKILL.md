@@ -1,10 +1,15 @@
+---
+name: debug-cloud-function
+description: "Debug Firebase Cloud Functions using log-first methodology. Use when a Cloud Function returns errors, times out, produces unexpected results, or when the user says 'debug function', 'function not working', 'function error', 'check logs', or 'why is this function failing'."
+---
+
 # Debug Cloud Function
 
 Log-first methodology for debugging Firebase Cloud Functions.
 
-## When to Use
+## Safety Principle
 
-When a Cloud Function returns errors, times out, or produces unexpected results.
+> Never modify code until the root cause is identified. Read logs first, reproduce locally second, then fix with confidence.
 
 ## Workflow
 

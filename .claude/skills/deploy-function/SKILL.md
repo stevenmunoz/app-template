@@ -1,10 +1,11 @@
+---
+name: deploy-function
+description: "Safely deploy Firebase Cloud Functions with pre-deploy validation and post-deploy verification. Use when the user asks to 'deploy', 'push to production', 'deploy function', 'ship functions', or needs to deploy Cloud Functions to staging or production."
+---
+
 # Deploy Cloud Function
 
 Safely deploy Firebase Cloud Functions with validation.
-
-## When to Use
-
-When deploying functions to staging or production environments.
 
 ## Workflow
 
@@ -52,10 +53,22 @@ curl -s https://us-central1-<project-id>.cloudfunctions.net/health
 
 ### Step 5: Report
 
-- Deployment status (success/failure)
-- Any startup errors in logs
-- Health check result
-- Rollback instructions if issues found
+Output a structured deploy report:
+
+```
+## Deploy Report — [function name(s)]
+
+| Check | Status | Details |
+|-------|--------|---------|
+| Pre-deploy validation | PASS/FAIL | Import check result |
+| Pre-flight checks | PASS/FAIL | Quality gate result |
+| Deployment | PASS/FAIL | Firebase deploy output |
+| Startup logs | PASS/FAIL | Any errors in first 20 log lines |
+| Health check | PASS/FAIL | Endpoint response |
+
+### Rollback
+If issues found: `firebase functions:delete <functionName>` then redeploy previous version.
+```
 
 ## Common Deployment Issues
 

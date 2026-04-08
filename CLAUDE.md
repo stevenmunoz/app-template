@@ -160,7 +160,7 @@ cd web && npm test
 This project includes `.claude/` configuration:
 
 - **Commands** (`/create-branch`, `/create-pr`, `/dev-start`, `/watch-ci`, `/resolve-merge-conflicts`, `/cleanup-merged-branches`, `/fix-pr-comments`)
-- **Skills** (pre-flight, deploy-function, debug-cloud-function, test-suite, feature-completion-check, skill-creator)
+- **Skills** (pre-flight, deploy-function, debug-cloud-function, test-suite, feature-completion-check, skill-creator, design-system-creator)
 - **Agents** (backend-debugger, code-quality-guardian, test-coverage-specialist)
 
 ## Quick Reference
